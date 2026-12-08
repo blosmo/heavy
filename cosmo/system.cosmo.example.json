@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "primary": {
+    "host": "vps",
+    "ssh": "vps.example.invalid",
+    "hostnames": ["vps"]
+  },
+  "agent_work": {
+    "ci_lanes": ["gate", "batch", "release", "hotfix", "revert"],
+    "remote_for": ["os", "host", "capability", "copy"]
+  },
+  "hosts": {
+    "vps": {
+      "ssh": "vps.example.invalid",
+      "os": "linux",
+      "cores": 8,
+      "mem_gb": 15,
+      "disk_floor_gb": 10,
+      "offers": [],
+      "base_dir": "/home/hyperspace/cr-host",
+      "tailscale_ip": "192.0.2.10"
+    },
+    "mac-mini": {
+      "ssh": "mac-mini.example.invalid",
+      "os": "darwin",
+      "cores": 10,
+      "mem_gb": 24,
+      "disk_floor_gb": 30,
+      "offers": ["browser"],
+      "base_dir": "/Users/cosmo/compute-router.noindex",
+      "tailscale_ip": "192.0.2.11"
+    },
+    "mbp": {
+      "ssh": "mbp.example.invalid",
+      "os": "darwin",
+      "cores": 12,
+      "mem_gb": 32,
+      "disk_floor_gb": 30,
+      "offers": ["browser"],
+      "base_dir": "/Users/cosmoscharf/compute-router.noindex",
+      "tailscale_ip": "192.0.2.12"
+    }
+  },
+  "plugs": {
+    "hyperspace": {
+      "enabled": false,
+      "paid": false,
+      "max_running": 2
+    }
+  },
+  "control_plane": {
+    "cpu_weight": 100,
+    "io_weight": 100,
+    "memory_low": "0"
+  },
+  "sync": {
+    "seed_marker_unsigned": "refuse"
+  },
+  "alerts": {
+    "topic": "cosmo-ci-alerts"
+  },
+  "pushers": ["blosmo"],
+  "gate_publisher": "blosmo",
+  "projects": {
+    "cosmo-apps": {
+      "repo": "blosmo/cosmo-apps",
+      "repo_id": 1410270588,
+      "branch": "main",
+      "gate": "own",
+      "type": "direct"
+    }
+  },
+  "kit_seals": {
+    "seals": {},
+    "readerCode": {}
+  }
+}

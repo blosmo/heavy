@@ -1,0 +1,166 @@
+{
+  "_doc": "Cosmo fleet site template aligned with config/site.example.json. Keys owned by cosmo/system.cosmo.example.json (hosts.agent_home, gate_publisher, outside_runners.plugs/allow_paid, enrolled, pushers, control_plane, kit_seals) live in system.json so both merge cleanly without overlap.",
+  "_export_keep_values": [
+    "hosts.local_alias",
+    "dashboard.closure_source"
+  ],
+  "hosts": {
+    "_doc": "Cosmo fleet host roles referring to machines in cosmo/routing.cosmo.example.json.",
+    "_doc_local_alias": "The pseudo host name of a job copy on the caller itself (not a machine).",
+    "local_alias": "caller-copy",
+    "_doc_agent_home": "Owned by system.json primary.host (vps).",
+    "_doc_legacy_caller": "Unused legacy caller role.",
+    "legacy_caller": null,
+    "_doc_minis": "Cosmo's Mac job hosts.",
+    "minis": ["mac-mini", "mbp"],
+    "_doc_watched_minis": "Cosmo's always-on Mac host monitored by mini_watch.",
+    "watched_minis": ["mac-mini"],
+    "_doc_docker_watchdog": "Optional Docker watchdog host.",
+    "docker_watchdog": null,
+    "_doc_defer_release": "Hosts that defer cleanup during release-lane runs.",
+    "defer_release": ["mac-mini"]
+  },
+  "paths": {
+    "agent_projects_dir": "agents",
+    "agent_scratch": ".local/state/agents/worker-scratch",
+    "watcher_live": ".local/share/ci-watcher",
+    "_doc_gate_home": "HOME whose gh login and Git credentials pr_gate uses.",
+    "gate_home": ".",
+    "local_agent": ".local/share/ci-local-agent"
+  },
+  "projects": {
+    "gate_repo_keys": [
+      "blosmo__cosmo-apps"
+    ],
+    "local_job_projects": [
+      "cosmo-apps"
+    ],
+    "thin_task_prefix": "hyperspace-thin-",
+    "unit_batch_prefix": "hyperspace-unit-batch-",
+    "requirements": [
+      "macos-sim",
+      "cosmo-bdr"
+    ],
+    "revert_gate_env": "COSMO_REVERT_GATE",
+    "e2e_db": "cosmo_test",
+    "_doc_words": "browser_words and mac_only_tools are regular expression parts.",
+    "browser_words": [
+      "playwright",
+      "browser"
+    ],
+    "mac_only_tools": [
+      "xcodebuild",
+      "simctl",
+      "xcrun",
+      "airbridge"
+    ],
+    "proven_browser_commands": [
+      [
+        "blosmo/cosmo-apps",
+        "browser",
+        [
+          "npm",
+          "test"
+        ]
+      ]
+    ],
+    "caller_labels": {
+      "author_preflight": "Cosmo author preflight",
+      "land_dry": "Cosmo land-dry",
+      "land_tool": "Cosmo land tool",
+      "land_tool_next": "Hyperspace land tool",
+      "thin_gate_units": "Cosmo thin gate units"
+    }
+  },
+  "runner_pool": {
+    "_doc": "Runner pool settings for host runner containers.",
+    "large_label": "runner-large",
+    "state_dir": ".local/share/ci-runner-pool",
+    "toolchain_dir": ".local/share/ci-actions-toolchain",
+    "container_label": "ci-runner-pool=v1",
+    "container_prefix": "ci-runner-job-"
+  },
+  "agent_env": {
+    "_doc": "Environment variables exported by agent runners.",
+    "worker_id": "AGENT_WORKER_ID",
+    "task_id": "AGENT_TASK_ID",
+    "session_id": "AGENT_SESSION_ID",
+    "test_parts": "AGENT_TEST_PARTS"
+  },
+  "agent_hooks": {
+    "_doc": "Empty when running stock Hyperspace / external caller hooks.",
+    "module": ""
+  },
+  "notify": {
+    "_doc": "Alert delivery adapter (stdout until webhook/hyperspace is wired).",
+    "adapter": "stdout",
+    "target_pattern": ""
+  },
+  "remote": {
+    "_doc": "Values embedded in the remote runner when installed.",
+    "_doc_wrapper_aliases": "Agent wrapper commands that may invoke nested heavy.",
+    "wrapper_aliases": [
+      "agent-heavy"
+    ],
+    "legacy_caller": null,
+    "batch_runner_hosts": [],
+    "batch_runner_jobs": "/Users/Shared/cosmo-batch-runner-%s/tmp/jobs",
+    "sharp_bundled_libvips_hosts": [],
+    "e2e_db": "cosmo_test",
+    "fix_guard": {
+      "package": "cosmo-hyperspace",
+      "project": "blosmo/cosmo-apps",
+      "kind": "cosmo-apps-guard-temp"
+    }
+  },
+  "deploy": {
+    "origin": "https://github.com/blosmo/heavy.git",
+    "exclude": {
+      "watcher": [
+        "owners.json",
+        "release-slo.jsonl"
+      ],
+      "actions-agent": [
+        "capacity-policy.example.json",
+        "disk-policy.example.json"
+      ]
+    }
+  },
+  "pipeline": {
+    "_doc": "Pipeline controller state roots relative to account home.",
+    "controller": "vps",
+    "checkouts": "workspaces",
+    "state_root": ".local/state/ci-pipeline"
+  },
+  "history_sync": {
+    "_doc": "Redacted daily history sync (disabled by default).",
+    "enabled": false,
+    "repository": "",
+    "repository_id": 0,
+    "branch": "main",
+    "include": [
+      "landings",
+      "batches",
+      "deploys",
+      "state"
+    ],
+    "days": 6,
+    "work_dir": ".local/state/history-sync",
+    "work_marker": "history-sync.json",
+    "gate_store": ".local/share/cr-pr-gate/results.json",
+    "deploy_log": ".local/share/ciq/deploys.log",
+    "state_files": []
+  },
+  "outside_runners": {
+    "_doc": "Plugs map (outside_runners.plugs) and allow_paid come from system.json plugs.hyperspace.",
+    "lease_id": "cosmo-hyperspace"
+  },
+  "_doc_dashboard": "Factory / Machines bind address and ordering.",
+  "dashboard": {
+    "bind": "127.0.0.1",
+    "closure_source": "monitor",
+    "host_order": ["vps", "mac-mini", "mbp"],
+    "hosts": {},
+    "watcher_state": ".local/state/ci-watch"
+  }
+}

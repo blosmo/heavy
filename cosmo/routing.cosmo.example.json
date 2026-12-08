@@ -1,0 +1,94 @@
+{
+  "_doc": "Cosmo fleet routing template for the Linux VPS plus Mac mini and MacBook Pro (3). Keys owned by cosmo/system.cosmo.example.json are intentionally omitted.",
+  "version": 1,
+  "machines": {
+    "vps": {
+      "backend": "ssh"
+    },
+    "mac-mini": {
+      "backend": "ssh"
+    },
+    "mbp": {
+      "backend": "ssh"
+    }
+  },
+  "callers": {
+    "hosts": {
+      "vps": {
+        "self_host_ok": true
+      }
+    }
+  },
+  "never_use_hosts": [],
+  "classes": {
+    "compute": {
+      "prefer": ["mac-mini", "mbp", "vps"]
+    },
+    "browser": {
+      "prefer": ["mac-mini", "mbp"]
+    },
+    "generic": {
+      "prefer": ["vps", "mac-mini", "mbp"]
+    }
+  },
+  "classify": {
+    "browser_patterns": ["playwright", "storybook", "chromium", "chrome", "puppeteer", "e2e"],
+    "generic_patterns": ["(^|[\\s/;&|])(python3?|ffmpeg)(\\s|$)", "\\.py(\\s|$)"]
+  },
+  "cpu_reservations": {
+    "enabled": true,
+    "floor_cpus": 0.5,
+    "margin_cpus": 0.25,
+    "min_samples": 5,
+    "history_n": 100,
+    "defaults": {
+      "browser": 2.5,
+      "docker/services": 2.0,
+      "test": 2.0,
+      "typecheck": 2.0,
+      "lint": 1.5,
+      "script": 1.5,
+      "other": 2.0
+    }
+  },
+  "sync": {
+    "method": "rsync-gitfiles",
+    "never_sync_globs": [".env", ".env.local", ".env.*.local", ".envrc", "*.pem", "*.p12", "id_rsa*", "id_ed25519*"],
+    "never_sync_untracked_globs": [".env.*", "*.key", "credentials*.json", "service-account*.json"],
+    "max_concurrent_per_host": 2,
+    "max_concurrent_total": 6,
+    "rsync_io_timeout_s": 600
+  },
+  "install": {
+    "always": ["package-lock.json"],
+    "cmd": ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--prefer-offline"]
+  },
+  "env_passthrough": ["TZ", "LANG", "LC_ALL", "NODE_OPTIONS", "CI"],
+  "cleanup": {
+    "idle_h": 24,
+    "min_free_gb": 10,
+    "nm_cap_gb": 6,
+    "results_max_h": 12
+  },
+  "disk": {
+    "enabled": true,
+    "min_free_gb": 10,
+    "hard_floor_gb": 5
+  },
+  "local_lane": {
+    "enabled": true
+  },
+  "disk_gate": {
+    "local_floor_gb": 10,
+    "remote_internal_floor_gb": 20
+  },
+  "worktree_slots": {
+    "max_slots": 8,
+    "min_free_gb": 12
+  },
+  "local_fallback": true,
+  "queue_timeout_s": 600,
+  "queue_poll_s": 10,
+  "ssh_connect_timeout_s": 10,
+  "probe_cache_s": 12
+}
