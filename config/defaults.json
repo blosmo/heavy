@@ -1,0 +1,80 @@
+{
+  "_doc": "Defaults of the typed config layer (router/fleet_config.py). A value here applies when the installation's own files (config/routing.json, config/site.json) leave the field out. The code reads these defaults; it keeps no host or project name. router/fleet_config.py parses and checks each field.",
+  "version": 1,
+  "lanes": ["gate", "batch", "release", "work", "hotfix", "revert"],
+  "pseudo_hosts": {
+    "_doc": "Names that are not machines: local_alias comes from site.json hosts.local_alias (a job copy on the caller itself); `outside` is the one policy and host-list name of every outside runner (router/outside.py). heavy's config names no plug."
+  },
+  "machine": {
+    "_doc": "Each field of routing.json machines.<name>. cores and mem_gb take a number or \"measure\" (the probe reads them). priority null = the machine's tier in host_tiers (none = last).",
+    "_doc_enabled": "false: the machine takes no job.",
+    "enabled": true,
+    "_doc_ssh_host": "The ssh target; null: the machine name.",
+    "ssh_host": null,
+    "_doc_platform": "darwin or linux (platforms). A job with --os linux goes only to linux machines.",
+    "platform": "darwin",
+    "_doc_backend": "How heavy reaches the machine.",
+    "backend": "ssh",
+    "_doc_cores": "CPU cores, or measure: the probe reads them.",
+    "cores": "measure",
+    "_doc_cores_when_unmeasured": "The cores heavy assumes until the first probe.",
+    "cores_when_unmeasured": 10,
+    "_doc_mem_gb": "Memory in GiB, or measure: the probe reads it.",
+    "mem_gb": "measure",
+    "_doc_roles": "What the machine offers (compute, generic, browser, docker or a site role); jobs.requirements_ok adds needs.",
+    "roles": [],
+    "_doc_priority": "Lower is asked earlier; null: the machine's tier in host_tiers (none: last).",
+    "priority": null,
+    "_doc_disk_floor_gb": "Free disk in GB that must stay after a job starts; null: the disk_gate floors.",
+    "disk_floor_gb": null,
+    "_doc_max_used_pct": "No new job above this used memory percent; null: heavy.MEMORY_GUARD.",
+    "max_used_pct": null,
+    "_doc_jobs": "lane_off: {\"<owner>__<repo>\" or \"*\": [lanes]}, the lanes the machine does not take; requirements_ok: needs a Linux machine meets (browser, docker).",
+    "jobs": {"lane_off": {}, "requirements_ok": []}
+  },
+  "routing": {
+    "_doc": "The routing.json keys that the code reads without a default of its own (router/system_config.py builtin_routing). Each one fills only a key that the routing file leaves out; the two never-sync lists also fill a sync block that leaves them out. local_fallback: jobs place without the queue (ciq).",
+    "version": 1,
+    "local_fallback": true,
+    "cpu_reservations": {
+      "enabled": true, "floor_cpus": 0.5, "margin_cpus": 0.25, "min_samples": 5, "history_n": 100,
+      "defaults": {"browser": 2.5, "docker/services": 2.5, "test": 2.0, "typecheck": 2.0, "lint": 1.5, "script": 1.5, "other": 2.0}
+    },
+    "services": {},
+    "sync": {
+      "method": "rsync-gitfiles",
+      "never_sync_globs": [".env", ".env.local", ".env.*.local", ".envrc", "*.pem", "*.p12", "id_rsa*", "id_ed25519*"],
+      "never_sync_untracked_globs": [".env.*", "*.key", "credentials*.json", "service-account*.json"]
+    }
+  },
+  "platforms": ["darwin", "linux"],
+  "needs": ["darwin", "linux", "browser", "docker", "gpu", "java", "git-lfs", "node", "node22-path"],
+  "project": {
+    "_provider_lanes": "Fleet-wide eligibility of outside runners by lane. Legacy keeps the existing admission checks.",
+    "provider_lanes": {
+      "gate": {"state": "allowed", "qualification": {"state": "legacy"}},
+      "batch": {"state": "allowed", "qualification": {"state": "legacy"}},
+      "release": {"state": "allowed", "qualification": {"state": "legacy"}},
+      "work": {"state": "allowed", "qualification": {"state": "legacy"}},
+      "hotfix": {"state": "allowed", "qualification": {"state": "legacy"}},
+      "revert": {"state": "allowed", "qualification": {"state": "legacy"}}
+    }
+  },
+  "stage": {
+    "_doc": "Resource settings of one pipeline part (gate, batch, release, work, hotfix, revert) of one project. null = the measured rule (run history, routing.json thresholds and the queue policy) decides, as before.",
+    "cpu_ask": null,
+    "cpu_line_pct": null,
+    "mem_ask_gib": null,
+    "mem_limit_gib": null,
+    "priority": null
+  },
+  "stages": {
+    "_doc": "Per-part defaults for every project (an enrolled project's resources.<part> overrides field by field).",
+    "gate": {},
+    "batch": {},
+    "release": {},
+    "work": {},
+    "hotfix": {},
+    "revert": {}
+  }
+}

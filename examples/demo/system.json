@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "hosts": {
+    "demo-linux": {"ssh": "localhost", "os": "linux"}
+  }
+}

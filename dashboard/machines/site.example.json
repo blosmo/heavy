@@ -1,0 +1,19 @@
+{
+  "port": 3001,
+  "bind": "127.0.0.1",
+  "link_local": null,
+  "hosts": [
+    ["local", "This machine"],
+    ["remote", "Remote machine"]
+  ],
+  "local": {
+    "id": "local",
+    "model": "",
+    "core_note": "",
+    "disk": "nvme0n1",
+    "disk_number": "259:0",
+    "temperature_sensor": "",
+    "links": {}
+  },
+  "probe": ["github.com", 443]
+}

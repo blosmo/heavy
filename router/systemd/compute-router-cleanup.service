@@ -1,0 +1,9 @@
+[Unit]
+Description=Compute router periodic storage cleanup
+
+[Service]
+Type=oneshot
+Environment=COMPUTE_LOCAL=1
+ExecStart=/usr/bin/python3 %h/.local/share/compute-router/cleanup.py --quiet --storage-only
+Nice=10
+IOSchedulingClass=idle

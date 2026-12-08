@@ -1,0 +1,10 @@
+{
+ "_note": "Test fixture for test_ciq.py (peak_rule): a small copy of the keys of heavy's routing.json that the peak rule reads. Not a live config.",
+ "thresholds": {"admission": {"target_load1_factor": 1.2}},
+ "machines": {"mini3": {"target_load1_factor": 1.5}, "mini2": {}},
+ "peak_reservations": {
+  "mode": "enforce",
+  "keep_lane": {"enabled": true, "min_idle_cores": 3.0, "max_load1_factor": 2.0},
+  "gate_lane": {"enabled": true, "min_idle_cores": 3.0, "pending_factor": 0.5, "max_load1_factor": 1.5}
+ }
+}

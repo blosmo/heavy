@@ -1,0 +1,69 @@
+{
+  "_doc": "Site values of this installation: host roles, paths, project names and repository URLs. Code reads them through router/site_config.py. config/site.example.json is the template with the same keys and neutral values; tests/test_site_config.py fails when the key sets differ. Paths without a leading / are relative to the passwd home.",
+  "hosts": {
+    "_doc": "Host names as in routing.json machines and callers.",
+    "agent_home": "linux1",
+    "legacy_caller": "laptop",
+    "local_alias": "local",
+    "minis": ["mini1", "mini2", "mini3"],
+    "watched_minis": ["mini1", "mini2"],
+    "docker_watchdog": "mini3",
+    "defer_release": ["mini1"]
+  },
+  "paths": {
+    "agent_projects_dir": "agents",
+    "agent_scratch": ".local/state/agents/worker-scratch",
+    "watcher_live": ".local/share/ci-watcher"
+  },
+  "projects": {
+    "gate_repo_keys": ["example__app", "example__web"],
+    "local_job_projects": ["app", "web"],
+    "thin_task_prefix": "web-thin-",
+    "unit_batch_prefix": "web-unit-batch-",
+    "requirements": ["app-batch-mac", "web-private"],
+    "revert_gate_env": "WEB_REVERT_GATE",
+    "e2e_db": "app_test",
+    "_doc_words": "browser_words and mac_only_tools are regular expression parts (one alternative each).",
+    "browser_words": ["ui-control"],
+    "mac_only_tools": ["web-mac-trial"],
+    "proven_browser_commands": [["example/web", "browser", ["node", "scripts/ci/browser.mjs", "run"]]],
+    "caller_labels": {
+      "author_preflight": "Web author preflight",
+      "land_dry": "App land-dry",
+      "land_tool": "App land tool",
+      "land_tool_next": "Web land tool",
+      "thin_gate_units": "Web thin gate units"
+    }
+  },
+  "agent_env": {
+    "_doc": "Environment variables that the agent runner sets for each worker.",
+    "worker_id": "AGENT_WORKER_ID",
+    "task_id": "AGENT_TASK_ID",
+    "session_id": "AGENT_SESSION_ID",
+    "test_parts": "AGENT_TEST_PARTS"
+  },
+  "remote": {
+    "_doc": "Values that heavy embeds in the remote runner (cr_remote.py) when it installs it.",
+    "legacy_caller": "laptop",
+    "batch_runner_hosts": ["mini1", "mini2", "mini3", "laptop"],
+    "batch_runner_jobs": "/Users/Shared/app-batch-runner-%s/tmp/jobs",
+    "sharp_bundled_libvips_hosts": ["mini3"],
+    "e2e_db": "app_test",
+    "fix_guard": {
+      "package": "web",
+      "project": "example/web",
+      "kind": "legacy-web-fix-guard-temp"
+    }
+  },
+  "deploy": {
+    "origin": "https://github.com/example/compute-router-site.git",
+    "exclude": {
+      "watcher": ["owners.json", "release-slo.jsonl"],
+      "actions-agent": ["capacity-policy.example.json", "disk-policy.example.json"]
+    },
+    "state_guard": {
+      "watcher": ["watcher/launchd-watch.mjs"],
+      "actions-agent": ["actions-agent/agent.mjs"]
+    }
+  }
+}

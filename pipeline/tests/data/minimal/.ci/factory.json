@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "project": "minimal",
+  "type": "batch",
+  "owner": {"name": "Minimal"},
+  "repo": {"branch": "main", "intake": "pull-request", "merge": "merge-commit", "docsOnly": ["docs/**"]},
+  "toolchain": {"install": ["npm", "ci"], "installKey": ["package-lock.json"]},
+  "tests": {
+    "vitest": {"adapter": "vitest-json", "command": ["node", "node_modules/vitest/vitest.mjs", "run"],
+               "shardFlags": ["--shard={n}/{total}"], "reportFlags": ["--reporter=json", "--outputFile.json={report}"]}
+  },
+  "gate": {
+    "budgetSeconds": 120,
+    "checks": [
+      {"id": "typecheck", "run": ["npm", "run", "typecheck"], "when": "always", "seconds": 30},
+      {"id": "lint", "run": ["npm", "run", "lint"], "when": {"changed": ["src/**", "scripts/**"]}, "seconds": 10}
+    ],
+    "tests": {"use": "vitest", "maxFiles": 10, "seconds": 60,
+              "select": {"kind": "related-name", "map": [{"from": "src/**/*.ts", "to": "test/{path}.test.ts"}]}},
+    "smoke": {"id": "smoke", "run": ["node", "scripts/smoke.mjs"], "when": "always", "seconds": 10}
+  },
+  "batch": {
+    "suites": [{"id": "tests", "use": "vitest", "timeoutSeconds": 1200}]
+  },
+  "flakes": {"quarantineFile": ".ci/quarantine.json"},
+  "revert": {"neverAuto": [{"glob": "migrations/**", "reason": "migration"}]},
+  "release": {"driver": "none"}
+}

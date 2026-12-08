@@ -1,0 +1,14 @@
+[Unit]
+Description=CI factory dashboard
+After=network-online.target
+
+[Service]
+Slice=ci-control.slice
+ExecStart=/usr/bin/python3 -I -B %h/.local/share/compute-router-repo/observers-current/dashboard/factory/server.py
+Environment=PORT=43002
+Restart=on-failure
+RestartSec=15
+MemoryMax=320M
+
+[Install]
+WantedBy=default.target

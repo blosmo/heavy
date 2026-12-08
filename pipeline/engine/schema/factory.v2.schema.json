@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factory.v2.schema.json",
+  "title": "Project CI config (.ci/factory.json), version 2",
+  "description": "Project facts only: commands, checks, suites, generated files, release facts and needs. Behaviour (hosts, lanes, retries, revert mode), trust, alert topics and secrets are the factory's and the site's. A section a project leaves out takes the code default (engine/config.py with_defaults). Every object is closed. Each key's description explains it.",
+  "x-owner": "rule R075/R076",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "gate"],
+  "properties": {
+    "version": {"const": 2, "description": "Schema version of the file; the factory reads version 2 only (E-VERSION)."},
+    "project": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,40}(?![\\s\\S])", "description": "Project name; it must equal the name the project is enrolled under, which it is when absent (E-PROJECT)."},
+    "type": {"enum": ["batch", "direct"], "description": "batch: a merge batch tests landings after the merge. direct: the merge goes to release with no merge batch.", "x-owner": "R156"},
+    "owner": {
+      "description": "Facts about who owns the project.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "description": "Name of the team that owns the project."}
+      }
+    },
+    "repo": {
+      "description": "Facts about the repository that changes land in.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "branch": {"type": "string", "minLength": 1, "description": "The landing branch, the enrolled branch when absent; the PR gate refuses a file whose branch differs from the branch it serves."},
+        "intake": {"enum": ["pull-request", "branch"], "description": "How agents hand in work: pull-request or branch."},
+        "merge": {"enum": ["merge-commit", "rebase", "squash"], "description": "How a landing joins the branch, merge-commit when absent; the revert planner accepts a one-parent culprit only with squash."},
+        "docsOnly": {"$ref": "#/$defs/globs", "description": "Globs; a change whose every file matches one skips the gate tests step, but not the gate checks."}
+      }
+    },
+    "toolchain": {
+      "description": "Tools that the steps need; a key that a step needs and that is missing gives E-TOOLCHAIN.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "python": {"type": "string", "pattern": "^/[^\\x00\\r\\n]+(?![\\s\\S])", "description": "Absolute path to the Python interpreter", "x-owner": "R084"},
+        "install": {"$ref": "#/$defs/argv", "description": "Argv that installs dependencies; a step that uses installed packages or node_modules/ needs it."},
+        "installKey": {"$ref": "#/$defs/paths", "description": "Repo files whose hash keys the install cache; each must exist, and installKey needs install."}
+      }
+    },
+    "tests": {
+      "description": "Named test adapters; each one says how to run a set of test files.",
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/testAdapter"},
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])"}
+    },
+    "land": {
+      "description": "Steps that run before the gate.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "admission": {"type": "array", "items": {"$ref": "#/$defs/gateCheck"}, "description": "Checks that run before the gate on every request; their seconds plus gate.budgetSeconds must fit gate.landingSeconds."}
+      }
+    },
+    "gate": {
+      "description": "The light pre-merge gate: checks, selected tests and a smoke check.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checks"],
+      "properties": {
+        "budgetSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "Seconds the gate plan may take for a change that touches every file; default and maximum 300 (E-BUDGET)."},
+        "related": {
+          "description": "Land-kit limits for related tests from the runner query; both keys are required.",
+          "type": "object",
+          "additionalProperties": false,
+          "x-owner": "98064",
+          "required": ["maxDistance", "budgetSeconds"],
+          "properties": {
+            "maxDistance": {"type": "integer", "minimum": 0, "x-owner": "98064", "description": "Most import steps between a changed file and a related test that the land kit selects."},
+            "budgetSeconds": {"type": "number", "exclusiveMinimum": 0, "x-owner": "98064", "description": "Predicted seconds that the land kit may spend on related tests."}
+          }
+        },
+        "pathTests": {"$ref": "#/$defs/pathTestRules", "x-owner": "98064", "description": "Land-kit rules; a changed path that matches an input adds the listed tests to the required set."},
+        "checks": {"type": "array", "items": {"$ref": "#/$defs/gateCheck"}, "description": "Checks that the gate runs when their when matches the change."},
+        "tests": {
+          "description": "The gate tests step: tests selected from the changed files; a docs-only change skips it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["use", "select", "seconds"],
+          "properties": {
+            "use": {"$ref": "#/$defs/id", "description": "Name of the test adapter in tests that runs the selected tests (E-USE)."},
+            "select": {"$ref": "#/$defs/selector", "description": "The selector that picks the gate tests from the changed files."},
+            "fileSeconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 300, "x-owner": "R146", "description": "Seconds the gate charges for a test file that it has no timing for; the PR gate uses 5 when absent."},
+            "maxFiles": {"type": "integer", "minimum": 1, "maximum": 500, "description": "Most test files that the gate tests step runs; absent means no limit."},
+            "seconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "Seconds reserved for the gate tests step; the gate plan adds them to the check seconds."},
+            "needs": {"$ref": "#/$defs/needs", "description": "Runner capabilities that the gate tests step needs."}
+          }
+        },
+        "defer": {
+          "description": "Checks that are too slow for the gate and run in the batch; a deferred id must not be a gate check (E-DEFER).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "reason"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1, "description": "Id of the check that runs in the batch instead of the gate."},
+              "reason": {"type": "string", "minLength": 1, "description": "Why the check runs in the batch instead of the gate."}
+            }
+          }
+        },
+        "smoke": {"$ref": "#/$defs/gateCheck", "description": "One check that runs last in the gate plan; the PR gate serves no branch whose file has it."}
+      }
+    },
+    "batch": {
+      "description": "The post-merge batch; when absent, the batch has no suites.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suites"],
+      "properties": {
+        "suites": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/suite"}, "description": "Test suites that the batch runs after the merge."}
+      }
+    },
+    "lifecycle": {
+      "description": "Lifecycle suites that a land kit runs outside the gate and batch; leave it out when there are none.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-owner": "the CI admin",
+      "required": ["trigger", "suites"],
+      "properties": {
+        "trigger": {
+          "description": "The files that make the land kit run the lifecycle suites.",
+          "type": "object",
+          "additionalProperties": false,
+          "x-owner": "the CI admin",
+          "required": ["paths"],
+          "properties": {
+            "paths": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "x-owner": "the CI admin", "description": "Path patterns; a change that matches one starts the lifecycle suites. The kit supports *, **, **/ and ?."}
+          }
+        },
+        "suites": {
+          "description": "The lifecycle suites; each id is used once (E-ID).",
+          "type": "array",
+          "minItems": 1,
+          "x-owner": "the CI admin",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "run", "timeoutSeconds", "cpus"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}(?![\\s\\S])", "x-owner": "the CI admin", "description": "Suite id of 1 to 63 lowercase letters, digits or hyphens that starts with a letter or digit."},
+              "run": {"type": "array", "minItems": 1, "items": {"type": "string"}, "x-owner": "the CI admin", "description": "Argv that the kit runs for the suite; empty arguments are kept."},
+              "timeoutSeconds": {"type": "integer", "minimum": 1, "x-owner": "the CI admin", "description": "Time limit of the suite in seconds."},
+              "cpus": {"type": "integer", "minimum": 1, "x-owner": "the CI admin", "description": "Number of CPUs that the kit reserves for the suite."},
+              "needs": {
+                "description": "Heavy capability names that the suite needs; an empty list and no list mean the same.",
+                "type": "array",
+                "uniqueItems": true,
+                "items": {"enum": ["darwin", "linux", "browser", "docker", "gpu", "java", "git-lfs", "node", "node22-path"]},
+                "x-owner": "the CI admin"
+              }
+            }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "description": "Host capabilities that only this project needs, each with the command that probes a host for it.",
+      "x-owner": "R156",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["probe"],
+        "properties": {
+          "probe": {"$ref": "#/$defs/argv", "x-owner": "R156", "description": "Argv that probes a host for the capability."}
+        }
+      },
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,62}(?![\\s\\S])"}
+    },
+    "flakes": {
+      "description": "Flaky-test facts; when absent, the section is empty.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quarantineFile": {"$ref": "#/$defs/path", "description": "Repo file of reviewed quarantine entries that the verdict reads; the kit verdict uses test/ci-quarantine.yml when absent."}
+      }
+    },
+    "generated": {"type": "array", "items": {"$ref": "#/$defs/generated"}, "description": "Generated files, each with the generator that owns it."},
+    "revert": {
+      "description": "Facts for the revert planner; when absent, gateProfile is every gate check id and neverAuto is empty.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["neverAuto"],
+      "properties": {
+        "neverAuto": {"type": "array", "items": {"$ref": "#/$defs/pathRule"}, "description": "Path rules; the planner escalates a culprit that changes a match and never reverts it automatically."},
+        "confirmOnly": {"type": "array", "items": {"$ref": "#/$defs/pathRule"}, "description": "Path rules; a revert of a culprit that changes a match needs confirmation."}
+      }
+    },
+    "release": {"$ref": "#/$defs/release", "description": "Release facts, driver none when absent; the driver decides which other release keys are allowed (E-RELEASE)."}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}(?![\\s\\S])"},
+    "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!([\\s\\S]*/)?\\.\\.(/|(?![\\s\\S])))[^\\x00-\\x1f]+(?![\\s\\S])"},
+    "paths": {"type": "array", "items": {"$ref": "#/$defs/path"}},
+    "glob": {"type": "string", "minLength": 1, "pattern": "^(?!/)[^\\x00]+(?![\\s\\S])"},
+    "globs": {"type": "array", "items": {"$ref": "#/$defs/glob"}},
+    "pathTestRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tests", "inputs"],
+        "properties": {
+          "tests": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}, "x-owner": "98064", "description": "Test files that a change to any input requires; in a related-name extra, a test can be a glob."},
+          "inputs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/glob"}, "x-owner": "98064", "description": "Globs; a changed path that matches one requires the tests."}
+        }
+      }
+    },
+    "argv": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "args": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "env": {"type": "object", "additionalProperties": {"type": "string"}, "propertyNames": {"pattern": "^[A-Z_][A-Z0-9_]*(?![\\s\\S])"}},
+    "memGib": {"type": "number", "exclusiveMinimum": 0, "description": "The memory ask in GiB when the job has no history.", "x-owner": "R156"},
+    "needs": {"type": "array", "uniqueItems": true, "items": {"enum": ["darwin", "linux", "browser", "git", "docker"]}},
+    "when": {
+      "oneOf": [
+        {"const": "always"},
+        {"type": "object", "additionalProperties": false, "required": ["changed"], "properties": {"changed": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/glob"}, "description": "Globs; the check runs when a changed file matches one."}}}
+      ]
+    },
+    "baseline": {
+      "oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["kind", "file"], "properties": {"kind": {"const": "count-file", "description": "count-file: the tool compares its findings with a count file at the base commit."}, "file": {"$ref": "#/$defs/path", "description": "Repo path of the count file."}}},
+        {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "rerun-on-base", "description": "rerun-on-base: a red check runs again on the base tip, and red there too means the change did not cause it."}}}
+      ]
+    },
+    "checkBody": {
+      "description": "The common keys of a check. run is an argv array; with use it holds only the extra arguments of that test adapter.",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Check id; it is used once in its stage: gate, batch or release (E-ID)."},
+        "run": {"$ref": "#/$defs/args", "description": "Argv of the check, or with use only the extra adapter arguments; placeholders are {base}, {head}, {files}, {out}, {temp}."},
+        "use": {"$ref": "#/$defs/id", "description": "Name of a test adapter in tests that runs the check (E-USE)."},
+        "when": {"$ref": "#/$defs/when", "description": "When the check runs: always (the default), when a changed file matches, or when a package.json script exists."},
+        "seconds": {"type": "integer", "minimum": 1, "maximum": 7200, "description": "Seconds the check may run, 60 when absent; the gate plan adds them and compares the sum with gate.budgetSeconds."},
+        "needs": {"$ref": "#/$defs/needs", "description": "Runner capabilities that the check needs."},
+        "baseline": {"$ref": "#/$defs/baseline", "description": "How a red result is compared with the base commit."},
+        "inheritable": {"type": "boolean", "description": "false means the check must be green on its own; the default is true only with a rerun-on-base baseline."},
+        "mode": {"enum": ["block", "report"], "description": "block (the default) stops the landing on red; report only reports."},
+        "env": {"$ref": "#/$defs/env", "description": "Environment variables of the step; factory, trust and loader variables are refused (E-FORBIDDEN)."},
+        "memGib": {"$ref": "#/$defs/memGib", "description": "The memory ask of the check in GiB when it has no history."}
+      }
+    },
+    "gateCheck": {
+      "allOf": [{"$ref": "#/$defs/checkBody"}],
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": true, "run": true, "use": true, "when": true, "seconds": true, "needs": true,
+        "baseline": true, "inheritable": true, "mode": true, "env": true, "memGib": true
+      }
+    },
+    "testAdapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter", "command"],
+      "properties": {
+        "adapter": {"enum": ["vitest-json", "node-files", "command"], "description": "Runner kind: vitest-json (needs node and install), node-files (files as arguments, needs node) or command."},
+        "command": {"$ref": "#/$defs/argv", "description": "Argv that runs the tests; it can use {n}, {total}, {report}, {workers} and the check placeholders."},
+        "listCommand": {"$ref": "#/$defs/argv", "description": "Argv that the adapter runs besides command; the validator checks it like command."},
+        "shardFlags": {"$ref": "#/$defs/args", "description": "Extra arguments that select one shard, with {n} and {total}."},
+        "reportFlags": {"$ref": "#/$defs/args", "description": "Extra arguments that write the JSON report, with {report}."},
+        "env": {"$ref": "#/$defs/env", "description": "Environment variables of the adapter's commands."}
+      }
+    },
+    "selector": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "map"],
+          "properties": {
+            "kind": {"const": "related-name", "description": "related-name: map each changed source file to its test files by name."},
+            "map": {"description": "Rules that map a source glob to a test path pattern.", "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["from", "to"],
+              "properties": {"from": {"$ref": "#/$defs/glob", "description": "Glob of the source files."}, "to": {"type": "string", "minLength": 1, "description": "Pattern of the test file path, for example test/{path}.test.ts."}}}},
+            "extra": {"$ref": "#/$defs/pathTestRules", "description": "Tests that guard a set of inputs."}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["kind", "roots"],
+          "properties": {
+            "kind": {"const": "import-graph", "description": "import-graph: select the tests that import the changed files."},
+            "roots": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}, "description": "Files or folders where the test files are; each must exist."},
+            "reads": {"$ref": "#/$defs/path", "description": "Repo file that lists the data files that each test reads."},
+            "hubImporters": {"type": "integer", "minimum": 1, "description": "A file with more importers than this is a hub and selects no test by itself."}
+          }
+        }
+      ]
+    },
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "timeoutSeconds"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Suite id; it is used once in the batch (E-ID)."},
+        "use": {"$ref": "#/$defs/id", "description": "Name of a test adapter in tests that runs the suite."},
+        "run": {"$ref": "#/$defs/args", "description": "Argv of the suite, or with use only the extra adapter arguments."},
+        "timeoutSeconds": {"type": "integer", "minimum": 60, "maximum": 21600, "description": "Time limit of the suite run in seconds, 60 to 21600."},
+        "needs": {"$ref": "#/$defs/needs", "description": "Runner capabilities that the suite needs."},
+        "env": {"$ref": "#/$defs/env", "description": "Environment variables of the suite; factory, trust and loader variables are refused (E-FORBIDDEN)."},
+        "perHost": {"type": "integer", "minimum": 1, "description": "The most parts of this suite on one host.", "x-owner": "R156"},
+        "memGib": {"$ref": "#/$defs/memGib", "description": "The memory ask of the suite in GiB when it has no history."},
+        "trees": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1},
+                  "propertyNames": {"pattern": "^\\.?[A-Za-z0-9_][A-Za-z0-9_.-]*(?![\\s\\S])"},
+                  "description": "folder of the run copy -> branch of the same origin whose tip goes there; the batch tip is always at \".\": a suite of another branch belongs to that branch's own gate and batch",
+                  "x-owner": "97526"}
+      }
+    },
+    "generated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "outputs", "generator"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Generator id; it is used once in generated (E-ID)."},
+        "outputs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}, "description": "Files, or folders that end in /, that the generator owns; one file has one generator (E-OUTPUTS)."},
+        "exclude": {"$ref": "#/$defs/paths", "description": "Repo paths that are not outputs of the generator."},
+        "generator": {"$ref": "#/$defs/argv", "description": "Argv that writes the outputs."},
+        "inputs": {"$ref": "#/$defs/globs", "description": "Globs of the source files; with check, the gate runs check only when an input or an output changed."},
+        "check": {"$ref": "#/$defs/argv", "description": "Argv that proves that the outputs are fresh."},
+        "needs": {"$ref": "#/$defs/needs", "description": "Runner capabilities that the generator needs."},
+        "onConflict": {"const": "regenerate", "description": "regenerate: at a merge conflict limited to outputs, the land stage runs the generator again."},
+        "release": {"type": "boolean", "description": "true: the release build runs this generator and ships what it wrote."}
+      }
+    },
+    "pathRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["glob", "reason"],
+      "properties": {
+        "glob": {"type": "string", "minLength": 1, "pattern": "^(?!/)[^#\\x00]+(#[A-Za-z0-9_.*]+(,[A-Za-z0-9_.*]+)*)?(?![\\s\\S])", "description": "Glob of repo paths; it can end in #key,key to name entries in the file, with dots for nested keys."},
+        "reason": {"type": "string", "minLength": 1, "description": "Why the paths need this treatment; the revert planner reports it."}
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["driver"],
+      "properties": {
+        "driver": {"enum": ["cloudflare-worker", "external", "none"], "description": "The release driver (enum): the worker driver, external (the project kit deploys) or none (no other release key)."},
+        "select": {"enum": ["green-batch-head", "merge-head"], "description": "Which commit a release takes: green-batch-head (a batch project: a commit whose batch is green) or merge-head (a direct project: the merged head) (E-TYPE)."},
+        "schedule": {
+          "description": "When a release runs; absent means on request.",
+          "type": "object", "additionalProperties": false, "required": ["cron", "tz"],
+          "properties": {
+            "cron": {"type": "string", "pattern": "^\\S+( \\S+){4}(?![\\s\\S])", "description": "Five-field cron expression."},
+            "tz": {"type": "string", "pattern": "^[A-Za-z_]+(/[A-Za-z_+-]+)*(?![\\s\\S])", "description": "IANA time zone of the cron expression."}
+          }
+        },
+        "build": {"type": "object", "additionalProperties": false, "properties": {"needs": {"$ref": "#/$defs/needs", "description": "Runner capabilities that the release build needs."}}, "description": "The release build; it runs the generated entries that have release true."},
+        "assets": {
+          "description": "Static assets of the release.",
+          "type": "object", "additionalProperties": false, "required": ["root"],
+          "properties": {"root": {"$ref": "#/$defs/path", "description": "Repo folder of the assets; it must exist."}, "excludes": {"$ref": "#/$defs/globs", "description": "Globs of files under root that the release leaves out."}}
+        },
+        "worker": {
+          "description": "The worker that the worker driver deploys.",
+          "type": "object", "additionalProperties": false, "required": ["name", "config"],
+          "properties": {"name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}(?![\\s\\S])", "description": "Name of the Worker."}, "config": {"$ref": "#/$defs/path", "description": "Repo path of the Worker config file; it must exist."}}
+        },
+        "liveCheck": {
+          "description": "Checks of the live site after a deploy.",
+          "type": "object", "additionalProperties": false, "required": ["baseUrl", "pages", "windowSeconds", "intervalSeconds"],
+          "properties": {
+            "baseUrl": {"type": "string", "pattern": "^https://[^\\s/]+/(?![\\s\\S])", "description": "HTTPS origin of the site, with a trailing slash."},
+            "pages": {"oneOf": [{"const": "tracked-html"}, {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^/"}}], "description": "Pages to check: \"tracked-html\", or a list of paths."},
+            "health": {"type": "array", "items": {"type": "string", "pattern": "^/"}, "description": "Paths of health endpoints to check."},
+            "windowSeconds": {"type": "integer", "minimum": 10, "maximum": 3600, "description": "Seconds the live check runs after a deploy, 10 to 3600."},
+            "intervalSeconds": {"type": "integer", "minimum": 1, "maximum": 600, "description": "Seconds between two probes, 1 to 600."}
+          }
+        },
+        "rollback": {"enum": ["on-evidence"], "description": "on-evidence: roll back when a staged file answers 404, 410 or 5xx while the site answers."},
+        "migrations": {
+          "description": "Migration facts; a release never rolls back across a migration.",
+          "type": "object", "additionalProperties": false, "required": ["paths", "durableObjects"],
+          "properties": {
+            "paths": {"$ref": "#/$defs/globs", "description": "Globs of the migration files."},
+            "durableObjects": {"enum": ["review"], "description": "Policy for the migrations of the worker's object classes; the only value is review."},
+            "d1": {
+              "description": "The D1 database whose migrations the release applies.",
+              "type": "object", "additionalProperties": false, "required": ["database", "policy"],
+              "properties": {"database": {"type": "string", "minLength": 1, "description": "Name of the D1 database."}, "policy": {"enum": ["coordinator-receipt"], "description": "Policy for D1 migrations; the only value is coordinator-receipt."}}
+            }
+          }
+        },
+        "cron": {
+          "description": "Cron triggers of the Worker.",
+          "type": "object", "additionalProperties": false, "required": ["source", "check"],
+          "properties": {"source": {"enum": ["wrangler"], "description": "Where the cron triggers are declared (enum, one value)."}, "check": {"type": "boolean", "description": "Whether the release checks the cron triggers."}}
+        },
+        "gateOnly": {
+          "description": "Settings for driver external only.",
+          "type": "object", "additionalProperties": false, "required": ["reportHead"],
+          "properties": {"reportHead": {"type": "boolean", "description": "Flag of a gate-only release; the engine checks only that it is a boolean."}}
+        }
+      }
+    }
+  }
+}

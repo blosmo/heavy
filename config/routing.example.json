@@ -1,0 +1,81 @@
+{
+  "_doc": "Example routing config for three job hosts: two Mac minis and one Linux host. Copy it to config/routing.json and edit the machines block. Keys that are not here use the defaults in the code.",
+  "version": 1,
+  "machines": {
+    "mini1": {
+      "backend": "ssh"
+    },
+    "mini2": {
+      "backend": "ssh"
+    },
+    "mini3": {
+      "backend": "ssh"
+    },
+    "linux1": {
+      "backend": "ssh"
+    }
+  },
+  "callers": {
+    "_doc": "The machines that run heavy. A caller that is not a job host (the laptop) needs no machines entry.",
+    "hosts": {
+      "laptop": {"hostnames": ["laptop"]},
+      "linux1": {"self_host_ok": true}
+    }
+  },
+  "never_use_hosts": [],
+  "classes": {
+    "compute": {"prefer": ["mini1", "mini2", "mini3", "linux1"]},
+    "browser": {"prefer": ["mini2", "mini1", "mini3", "linux1"]},
+    "generic": {"prefer": ["linux1", "mini1", "mini2", "mini3"]}
+  },
+  "classify": {
+    "browser_patterns": ["playwright", "storybook", "chromium", "chrome", "puppeteer", "e2e"],
+    "generic_patterns": ["(^|[\\s/;&|])(python3?|ffmpeg)(\\s|$)", "\\.py(\\s|$)"]
+  },
+  "cpu_reservations": {
+    "enabled": true,
+    "floor_cpus": 0.5,
+    "margin_cpus": 0.25,
+    "min_samples": 5,
+    "history_n": 100,
+    "defaults": {"browser": 2.5, "docker/services": 2.5, "test": 2.0, "typecheck": 2.0, "lint": 1.5, "script": 1.5, "other": 2.0}
+  },
+  "sync": {
+    "method": "rsync-gitfiles",
+    "never_sync_globs": [".env", ".env.local", ".env.*.local", ".envrc", "*.pem", "*.p12", "id_rsa*", "id_ed25519*"],
+    "never_sync_untracked_globs": [".env.*", "*.key", "credentials*.json", "service-account*.json"],
+    "max_concurrent_per_host": 4,
+    "max_concurrent_total": 12,
+    "rsync_io_timeout_s": 600
+  },
+  "install": {
+    "always": ["package-lock.json"],
+    "cmd": ["npm", "ci", "--no-audit", "--no-fund", "--prefer-offline"]
+  },
+  "services": {
+    "postgres": {
+      "host_role": "docker",
+      "container": "cr-postgres",
+      "image": "postgres:16-alpine",
+      "ports": ["127.0.0.1:55432:5432"],
+      "env_run": {"POSTGRES_USER": "postgres", "POSTGRES_PASSWORD": "postgres", "POSTGRES_DB": "app_test"},
+      "export": {"DATABASE_URL": "postgresql://postgres:postgres@127.0.0.1:55432/app_test"}
+    }
+  },
+  "env_passthrough": ["TZ", "LANG", "LC_ALL", "NODE_OPTIONS", "CI"],
+  "cleanup": {
+    "idle_h": 24,
+    "min_free_gb": 25,
+    "nm_cap_gb": 8,
+    "results_max_h": 12
+  },
+  "disk": {"enabled": true, "min_free_gb": 15, "hard_floor_gb": 8},
+  "local_lane": {"enabled": false},
+  "disk_gate": {"local_floor_gb": 100, "remote_internal_floor_gb": 25},
+  "worktree_slots": {"max_slots": 16, "min_free_gb": 40},
+  "local_fallback": true,
+  "queue_timeout_s": 600,
+  "queue_poll_s": 10,
+  "ssh_connect_timeout_s": 10,
+  "probe_cache_s": 12
+}

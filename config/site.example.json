@@ -1,0 +1,170 @@
+{
+  "_doc": "Site values of this installation: host roles, paths, project names and repository URLs. Code reads them through router/site_config.py. config/site.example.json is the template with the same keys and neutral values; tests/test_site_config.py fails when the key sets differ. The notes (keys that start with _) are in the template only. Paths without a leading / are relative to the passwd home.",
+  "_export_keep_values": [
+    "hosts.local_alias",
+    "dashboard.closure_source"
+  ],
+  "hosts": {
+    "_doc": "Special roles refer to machines in routing.json. Use null for an unused single-machine role and [] for an empty role list.",
+    "_doc_local_alias": "The pseudo host name of a job copy on the caller itself (not a machine).",
+    "local_alias": "caller-copy",
+    "_doc_agent_home": "The Linux caller and job host that runs agent work first (the work lane and in-place runs).",
+    "_doc_legacy_caller": "The first caller: a job copy with no owner tag belongs to it.",
+    "legacy_caller": null,
+    "_doc_minis": "The Mac job hosts (not callers).",
+    "minis": [],
+    "_doc_watched_minis": "The Macs whose health mini_watch alerts on by default (mini_alerts.hosts).",
+    "watched_minis": [],
+    "_doc_docker_watchdog": "The Mac whose Docker watchdog status mini_watch reads.",
+    "docker_watchdog": null,
+    "_doc_defer_release": "Hosts whose storage maintenance waits while a release-lane job runs, unless the storage budget is due.",
+    "defer_release": []
+  },
+  "paths": {
+    "agent_projects_dir": "agents",
+    "agent_scratch": ".local/state/agents/worker-scratch",
+    "watcher_live": ".local/share/ci-watcher",
+    "_doc_gate_home": "HOME of the pre-merge gate (gh-tools/pr_gate.py): the home whose gh login and Git credentials it uses; relative to the passwd home.",
+    "gate_home": ".",
+    "local_agent": ".local/share/ci-local-agent"
+  },
+  "projects": {
+    "gate_repo_keys": [
+      "example__app",
+      "example__web"
+    ],
+    "local_job_projects": [
+      "app",
+      "web"
+    ],
+    "thin_task_prefix": "web-thin-",
+    "unit_batch_prefix": "web-unit-batch-",
+    "requirements": [
+      "app-batch-mac",
+      "web-private"
+    ],
+    "revert_gate_env": "WEB_REVERT_GATE",
+    "e2e_db": "app_test",
+    "_doc_words": "browser_words and mac_only_tools are regular expression parts (one alternative each).",
+    "browser_words": [
+      "ui-control"
+    ],
+    "mac_only_tools": [
+      "web-mac-trial"
+    ],
+    "proven_browser_commands": [
+      [
+        "example/web",
+        "browser",
+        [
+          "node",
+          "scripts/ci/browser.mjs",
+          "run"
+        ]
+      ]
+    ],
+    "caller_labels": {
+      "author_preflight": "Web author preflight",
+      "land_dry": "App land-dry",
+      "land_tool": "App land tool",
+      "land_tool_next": "Web land tool",
+      "thin_gate_units": "Web thin gate units"
+    }
+  },
+  "runner_pool": {
+    "_doc": "The runner pool of a GitHub Actions runner agent on the hosts. large_label: the Actions label of a large runner (heavy counts it at its container size, POOL_LARGE_CPUS); state_dir: the pool folder (pool.conf, POOL_LARGE_CPUS); toolchain_dir: the native tool folder (the remote runner reaps its stale downloads); container_label and container_prefix: the Docker label filter and the name prefix of its containers (heavy --runner-inventory). Paths are relative to the passwd home; an empty value turns its part off.",
+    "large_label": "runner-large",
+    "state_dir": ".local/share/ci-runner-pool",
+    "toolchain_dir": ".local/share/ci-actions-toolchain",
+    "container_label": "ci-runner-pool=v1",
+    "container_prefix": "ci-runner-job-"
+  },
+  "agent_env": {
+    "_doc": "Environment variables that the agent runner sets for each worker.",
+    "worker_id": "AGENT_WORKER_ID",
+    "task_id": "AGENT_TASK_ID",
+    "session_id": "AGENT_SESSION_ID",
+    "test_parts": "AGENT_TEST_PARTS"
+  },
+  "agent_hooks": {
+    "_doc": "Hooks into the agent system that runs the jobs (router/agent_hooks.py). module: a Python module beside the router with task_of(row, home), task_landed(task, home) and open_paths(); an empty string: no agent system (a failed output then needs a later run as evidence, and disk_guard lists open files with lsof).",
+    "module": ""
+  },
+  "notify": {
+    "_doc": "Alert delivery (router/notify.py). adapter: stdout, webhook, argv or the name of a module with send() and check_target(); routing.json mini_alerts.notify can choose another. target_pattern: the form (a regular expression) of every alert target: routing.json mini_alerts.topic and .ci/factory.json owner.topic; an empty string accepts any one-line string.",
+    "adapter": "stdout",
+    "target_pattern": ""
+  },
+  "remote": {
+    "_doc": "Values that heavy embeds in the remote runner (cr_remote.py) when it installs it.",
+    "_doc_wrapper_aliases": "Agent wrapper commands that a job may call as <alias> -- heavy ... (nested heavy installs them beside heavy).",
+    "wrapper_aliases": [
+      "agent-heavy"
+    ],
+    "legacy_caller": null,
+    "batch_runner_hosts": [],
+    "batch_runner_jobs": "/Users/Shared/app-batch-runner-%s/tmp/jobs",
+    "sharp_bundled_libvips_hosts": [],
+    "e2e_db": "app_test",
+    "fix_guard": {
+      "package": "web",
+      "project": "example/web",
+      "kind": "legacy-web-fix-guard-temp"
+    }
+  },
+  "deploy": {
+    "origin": "https://github.com/example/compute-router-site.git",
+    "exclude": {
+      "watcher": [
+        "owners.json",
+        "release-slo.jsonl"
+      ],
+      "actions-agent": [
+        "capacity-policy.example.json",
+        "disk-policy.example.json"
+      ]
+    }
+  },
+  "pipeline": {
+    "_doc": "Where the controller keeps an enrolled project: its checkout is checkouts/<project> unless its row names one, its state folder is state_root/<project>. Both are relative to the account home.",
+    "controller": "linux1",
+    "checkouts": "projects",
+    "state_root": ".local/state/ci-pipeline"
+  },
+  "history_sync": {
+    "_doc": "pipeline/history_sync.py: once a day, sync redacted history records and small state files to a private GitHub repository. enabled: off by default. repository: GitHub HTTPS or SSH URL. repository_id: the positive numeric GitHub ID, required when enabled. work_dir: the local managed checkout. work_marker: the marker file name inside .git. include: landings, batches, deploys, state. days: the closed UTC days rescanned each run. state_files: paths or globs with an approved schema. @pipeline-registrations selects stage configuration. Symlinks and files without a schema are omitted. An unmatched glob, invalid allowed JSON file or copy over 4 MiB fails the run. The gate store copy retains posted records for the last seven closed UTC days. Relative paths start at the passwd home.",
+    "enabled": false,
+    "repository": "",
+    "repository_id": 0,
+    "branch": "main",
+    "include": [
+      "landings",
+      "batches",
+      "deploys",
+      "state"
+    ],
+    "days": 6,
+    "work_dir": ".local/state/history-sync",
+    "work_marker": "history-sync.json",
+    "gate_store": ".local/share/cr-pr-gate/results.json",
+    "deploy_log": ".local/share/ciq/deploys.log",
+    "state_files": []
+  },
+  "outside_runners": {
+    "_doc": "router/outside.py: plugs registers each plug as name: [the hosts it runs on]; the name is its folder plugs/<name>/ and its socket. allow_paid true lets heavy accept an outside runner offer or run whose cost is paid. Anything but true keeps the free-only default. lease_id names the infra classes of the outside runner (<id>-cap, <id>-launcher; pipeline/engine/verdict.py).",
+    "lease_id": "lease1"
+  },
+  "_doc_dashboard": "dashboard/factory/factory_config.py: bind is the Factory listen address. The Factory page shows the routing machines, the agent home and the rented boxes. host_order lists routing host IDs to show first on Factory and Machines. An empty list uses agent home first, then routing order. hosts.<id> sets a host's shown name and its machines-page id only where they are not its id. closure_source: the word of a closure reason that names the site's closing agent (the page says \"closed by the <word>\"). watcher_state: the CI watcher's state folder, whose ci-health.json.<project>-failures.json name the owner of each failure.",
+  "dashboard": {
+    "bind": "127.0.0.1",
+    "closure_source": "monitor",
+    "host_order": [],
+    "hosts": {},
+    "watcher_state": ".local/state/ci-watch"
+  },
+  "_doc_enrolled": "One row per project: github, repo_id (the gate trust pin) and the branch whose .ci/factory.json is the project config; gate_branches (the other branches the PR gate serves: each tip gates by its own project file, must be pushed by a site pusher, and is in .<side>-src of every other target; GitHub branch protection serves no branch); checkout, gate (own: its own tool gates the project), type (batch: a merge batch tests the landings after the merge; direct: a merge goes straight to release) and resources only where this site differs. handback: where the merge batch sends each revert and escalation of the project (router/notify.py settings: target, adapter, argv or url, reply, timeout_s); the batch record keeps its delivery, and Factory flags one that was not delivered. pipeline/cli.py enroll writes a row.",
+  "_doc_gate_publisher": "The GitHub login that posts the PR gate's ci-cd/gate status (the gh login of paths.gate_home). deploy.py and the merge batch count only its ci-cd/gate statuses; any account with write access can post that context. It is not one of pushers: those are the authors the gate serves.",
+  "gate_publisher": "example",
+  "_doc_names": "Neutral name -> real name of this installation's hosts and projects (router/site_names.py). Code, tests and docs write the neutral name; only the site file holds the real one.",
+  "names": {}
+}

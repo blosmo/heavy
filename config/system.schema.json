@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Heavy system.json: the one settings file of a fleet (router/system_config.py)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "hosts"],
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "names": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true},
+    "size": {"oneOf": [{"type": "number", "exclusiveMinimum": 0}, {"const": "measure"}]},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "lane": {"enum": ["hotfix", "revert", "gate", "release", "batch", "work"]}
+  },
+  "properties": {
+    "version": {"const": 1},
+    "primary": {
+      "description": "The host that runs agents, the queue, the gate and deploy. It deploys every release. Default: the first host of hosts.",
+      "type": "object", "additionalProperties": false, "required": ["host", "ssh", "hostnames"],
+      "properties": {
+        "host": {"$ref": "#/$defs/name"},
+        "ssh": {"type": "string", "minLength": 1},
+        "hostnames": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+        "tailscale_ip": {"type": "string", "minLength": 1}
+      }
+    },
+    "agent_work": {
+      "description": "ci_lanes always route; remote_for names what may still route an agent's work lane.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "ci_lanes": {"type": "array", "items": {"enum": ["gate", "batch", "release", "hotfix", "revert"]}, "uniqueItems": true},
+        "remote_for": {"type": "array", "items": {"enum": ["os", "host", "capability", "copy"]}, "uniqueItems": true}
+      }
+    },
+    "hosts": {
+      "description": "The job hosts. Each one is a routing machine with the roles compute and generic plus its offers, and is in the prefer list of the compute and generic classes and of each class that an offer names. Without cores or mem_gb the probe of the host gives them (defaults.json machine: measure).",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "ssh": {"type": "string", "minLength": 1},
+          "os": {"enum": ["darwin", "linux"]},
+          "cores": {"$ref": "#/$defs/size"},
+          "mem_gb": {"$ref": "#/$defs/size"},
+          "disk_floor_gb": {"type": "number", "exclusiveMinimum": 0},
+          "offers": {"$ref": "#/$defs/names"},
+          "enabled": {"type": "boolean"},
+          "guest": {"type": "boolean"},
+          "deploy": {"type": "boolean"},
+          "base_dir": {"type": "string", "minLength": 1},
+          "tailscale_ip": {"type": "string", "minLength": 1},
+          "hostnames": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
+        }
+      }
+    },
+    "plugs": {
+      "description": "Outside runners (router/outside.py, tests/fixtures/outside-cases.json). Each name is a folder plugs/<name>/. An enabled plug runs on the primary. paid true lets heavy accept a paid offer and needs max_running. max_running and day_window are the plug's own limits; after_s is the queue's wait per lane before a job may overflow.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,30}$"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["enabled", "paid"],
+        "properties": {
+          "enabled": {"type": "boolean"},
+          "paid": {"type": "boolean"},
+          "max_running": {"type": "integer", "minimum": 1},
+          "day_window": {
+            "type": "object", "additionalProperties": false, "required": ["open_at", "close_under", "sample_max_age_s"],
+            "properties": {
+              "open_at": {"type": "number", "minimum": 0},
+              "close_under": {"type": "number", "minimum": 0},
+              "sample_max_age_s": {"type": "number", "exclusiveMinimum": 0}
+            }
+          },
+          "after_s": {"type": "object", "propertyNames": {"$ref": "#/$defs/lane"},
+                      "additionalProperties": {"type": "number", "minimum": 0}}
+        }
+      }
+    },
+    "control_plane": {
+      "description": "ci-control.slice, the systemd user slice of the CI control plane (PR gate, merge batches, Factory, watchers). host-support/install-user-units.sh renders systemd/ci-control.slice.in with these values. cpu_weight and io_weight: 1 to 10000, the systemd default is 100. memory_low: bytes with an optional K, M, G or T suffix; 0 reserves nothing.",
+      "type": "object", "additionalProperties": false, "required": ["cpu_weight", "io_weight", "memory_low"],
+      "properties": {
+        "cpu_weight": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "io_weight": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "memory_low": {"type": "string", "pattern": "^[0-9]+[KMGT]?$"}
+      }
+    },
+    "sync": {
+      "type": "object", "additionalProperties": false, "required": ["seed_marker_unsigned"],
+      "properties": {
+        "seed_marker_unsigned": {"description": "commit: a job copy may seed from an unsigned commit marker.",
+                                 "enum": ["commit", "refuse"]}
+      }
+    },
+    "alerts": {
+      "type": "object", "additionalProperties": false, "required": ["topic"],
+      "properties": {"topic": {"description": "The alert target of the site's notify adapter (mini_alerts.topic).",
+                               "type": "string", "minLength": 1}}
+    },
+    "pushers": {"description": "The GitHub logins whose pushes and PRs the gate serves. Default: none.",
+                "type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+    "gate_publisher": {"description": "The GitHub login that posts ci-cd/gate (site gate_publisher). Default: none, and then no ci-cd/gate status counts.",
+                       "type": "string", "minLength": 1},
+    "projects": {
+      "description": "The enrolled projects, in display order. repo_id is the gate's trust pin. Default: none.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["repo", "repo_id", "branch"],
+        "properties": {
+          "repo": {"type": "string", "pattern": "^[^/ ]+/[^/ ]+$"},
+          "repo_id": {"type": "integer", "exclusiveMinimum": 0},
+          "branch": {"type": "string", "minLength": 1},
+          "gate_branches": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "gate": {"enum": ["heavy", "own"]},
+          "type": {"enum": ["batch", "direct"]},
+          "checkout": {"type": "string", "minLength": 1},
+          "verified": {"description": "The ref that only the merge batch fast-forwards to a green tip of branch. The Factory shows how far it is behind branch; nothing shows while the ref does not exist.", "type": "string", "pattern": "^refs/heads/."},
+          "handback": {
+            "type": "object", "additionalProperties": false, "required": ["target"],
+            "properties": {
+              "target": {"type": "string", "minLength": 1},
+              "adapter": {"type": "string", "minLength": 1},
+              "argv": {"type": "array", "items": {"type": "string"}},
+              "url": {"type": "string"},
+              "headers": {"type": "object", "additionalProperties": {"type": "string"}},
+              "cwd": {"type": "string"},
+              "env": {"type": "object", "additionalProperties": {"type": "string"}},
+              "reply": {"type": "string"},
+              "timeout_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 600}
+            }
+          }
+        }
+      }
+    },
+    "kit_seals": {
+      "description": "router/release_generic.py: reviewed stock release kit seals. seals maps the SHA-256 of a kit's deploy-v2/reseed/REVIEW-SHA256SUMS to the SHA-256 of its passing kit-CI receipt (`release_generic.py register` saves it as ~/.local/state/compute-router/kit-ci/SEAL.json); null only for a seal reviewed before receipts were required. readerCode maps each reviewed reader-pack file outside the kit to its reviewed SHA-256 digests. Add an entry only in a reviewed change.",
+      "type": "object", "additionalProperties": false, "required": ["seals", "readerCode"],
+      "properties": {
+        "seals": {"type": "object", "propertyNames": {"$ref": "#/$defs/sha256"},
+                  "additionalProperties": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"const": null}]}},
+        "readerCode": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/sha256"}}}
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "overflow_providers": {
+    "order": ["lease1"],
+    "paid_starts": "never",
+    "providers": {
+      "lease1": {
+        "plugin": {"module": "example_provider", "path": "~/.local/share/heavy-plugins/example"},
+        "config": "~/.config/heavy-plugins/example.json",
+        "label": "Example lease provider",
+        "limits": {"day_starts": {"open_at": 20, "close_under": 10, "sample_max_age_s": 300}}
+      }
+    },
+    "rules": [
+      {"provider": "lease1", "shapes": ["|"],
+       "lanes": {"hotfix": 10, "gate": 60, "revert": 60, "release": 60, "work": 10, "batch": 300},
+       "when": {"local_turn": false, "policy_refusal": false, "home_fallback": false,
+                "local_refusals": ["cpu", "mem", "disk", "whole", "class", "copy", "inel", "closed"]},
+       "job": {"whole_host": false}}
+    ],
+    "_note": "Example: one lease provider plugin takes a job in any lane after the lane's start target. order [] turns overflow off."
+  },
+  "_rules": {
+    "overflow": {
+      "owner": "example policy",
+      "rule": "Every lane can use the lease provider after its start target.",
+      "keys": {
+        "overflow_providers.rules": [
+          {"provider": "lease1", "shapes": ["|"],
+           "lanes": {"hotfix": 10, "gate": 60, "revert": 60, "release": 60, "work": 10, "batch": 300},
+           "when": {"local_turn": false, "policy_refusal": false, "home_fallback": false,
+                    "local_refusals": ["cpu", "mem", "disk", "whole", "class", "copy", "inel", "closed"]},
+           "job": {"whole_host": false}}
+        ]
+      }
+    }
+  }
+}

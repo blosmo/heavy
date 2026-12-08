@@ -1,0 +1,12 @@
+[Unit]
+Description=Example plug: an outside runner plug that runs nothing
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I %h/.local/share/compute-router-repo/current/plugs/example/plug.py %t/heavy/plugs/example.sock ok %t/example-plug.log
+Restart=on-failure
+UMask=0077
+
+[Install]
+WantedBy=default.target

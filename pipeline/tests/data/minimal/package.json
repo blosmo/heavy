@@ -1,0 +1,9 @@
+{
+  "name": "minimal",
+  "private": true,
+  "engines": {"node": "22"},
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/lint.mjs"
+  }
+}

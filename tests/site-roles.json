@@ -1,0 +1,15 @@
+{
+  "hosts": {
+    "agent_home": "linux1",
+    "legacy_caller": "laptop",
+    "minis": ["mini2", "mini3", "mini1"],
+    "watched_minis": ["mini2", "mini3"],
+    "docker_watchdog": "mini1",
+    "defer_release": ["mini2"]
+  },
+  "remote": {
+    "legacy_caller": "laptop",
+    "batch_runner_hosts": ["mini2", "mini3", "mini1", "laptop"],
+    "sharp_bundled_libvips_hosts": ["mini1"]
+  }
+}

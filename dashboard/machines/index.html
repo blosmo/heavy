@@ -1,0 +1,298 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heavy Machines</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+<style>
+:root{--bg:#0e0f12;--card:#17191e;--line:#262931;--txt:#e9ebef;--dim:#8a909c;--faint:#5c626d;--usr:#4f9dff;--sys:#ff5e57;--ecore:#2ec4b6;--pcore:#ff9f40;--ram:#b678ff;--ssd:#ffb547;--up:#4f9dff;--dn:#ff5e57;--ok:#3ddc97;--warn:#ffd23f;--crit:#ff5e57}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.pagehead{display:flex;align-items:center;gap:12px;padding:7px 16px 0}
+.pagehead h1{font-size:15px;margin:0;font-weight:400;letter-spacing:-.1px}
+.seg{margin-left:auto;display:inline-flex;background:#1d2026;border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--dim);font:inherit;font-size:12px;font-weight:550;padding:3px 12px;border-radius:6px;cursor:pointer}
+.seg button.on{background:#2e323b;color:var(--txt);box-shadow:0 1px 2px #0006}
+main{padding:6px 16px 6px;display:flex;flex-direction:column;gap:5px}
+.row{--card-gap:8px;--detail-gap:6px;--card-pad:7px;--card-border:1px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--card-gap)}
+.rowhead{display:flex;align-items:baseline;gap:10px;margin:0 2px 3px}
+.home-star{color:var(--warn)}
+.capabilities-unavailable{margin:5px 2px 0;color:var(--dim);font-size:11.5px}
+.capabilities-unavailable summary{cursor:pointer;width:fit-content}
+.capabilities-unavailable div{padding:3px 0 0 12px;overflow-wrap:anywhere}
+.rowhead h2{font-size:14px;margin:0;font-weight:650;letter-spacing:-.2px}.sub{color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 8px var(--ok);align-self:center}
+.dot.off{background:var(--crit);box-shadow:0 0 8px var(--crit)}
+.off-row .card{opacity:.4}
+.card{background:var(--card);border:var(--card-border) solid var(--line);border-radius:10px;padding:var(--card-pad) 11px;min-width:0;display:flex;flex-direction:column}
+.core{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.more{min-width:0;display:flex;flex-direction:column;gap:5px}
+body.min .more{display:none}
+body:not(.min) .card{display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:var(--detail-gap)}
+/* Keep the same sizing contribution as the first row of a two-row subgrid. */
+body:not(.min) .card.network{display:flex;grid-row:span 1;align-self:start;
+  margin-block-end:calc(0px - var(--card-pad) - var(--card-border) - (var(--card-gap) - var(--detail-gap))/2)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.big{font-size:21px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+.big small{font-size:11.5px;color:var(--dim);font-weight:500;margin-left:3px;letter-spacing:0}
+.host-name{color:inherit;text-decoration:none}
+.host-name[href]:hover,.host-name[href]:focus-visible{text-decoration:underline}
+.meta{color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;background:#22252c;border-radius:5px;overflow:hidden;display:flex}.bar i{display:block;height:100%;transition:width .6s}
+.ssd-space{white-space:normal}.ssd-usage[hidden]{display:none}
+canvas{width:100%;height:52px;display:block}
+.grow{flex:1;min-height:24px;position:relative}.grow canvas{position:absolute;inset:0;height:100%}
+.tag{text-shadow:0 0 3px #17191e,0 0 3px #17191e}
+.hl{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.kv{display:grid;grid-template-columns:auto auto;gap:0 8px;font-size:11px;line-height:1.25;font-variant-numeric:tabular-nums;align-content:end}
+.kv span:nth-child(odd){color:var(--dim);display:flex;align-items:center;gap:5px}.kv span:nth-child(even){text-align:right}
+.sw{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two .big{font-size:17px}
+.k{display:flex;align-items:center;gap:5px}
+.cores{display:grid;gap:2px;height:16px;align-items:end;background:linear-gradient(#22252c,#22252c) bottom/100% 1px no-repeat}
+.cores b{border-radius:2px 2px 0 0;transition:height .6s;min-height:2px}
+.legend{display:flex;gap:1px 9px;flex-wrap:wrap;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.legend span{display:flex;align-items:center;gap:5px}.legend b{color:var(--txt);font-weight:500}
+.pill{font-size:10px;font-weight:600;padding:1px 7px;border-radius:20px;letter-spacing:.02em}
+.p1{background:#3ddc9722;color:var(--ok)}.p2{background:#ffd23f22;color:var(--warn)}.p4{background:#ff5e5722;color:var(--crit)}
+.gauge{width:58px;height:33px;flex:none}
+.mirror{position:relative}.mirror .tag{position:absolute;font-size:9px;color:var(--faint);pointer-events:none}
+.mirror .pk{right:4px;top:1px}
+.ph{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:2px}
+.ph button{background:none;border:0;color:var(--usr);font:inherit;text-transform:none;letter-spacing:0;cursor:pointer;padding:0}
+.procs{border-top:1px solid var(--line);padding-top:4px}
+.plist{height:calc(5 * 17px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.plist.open{height:calc(15 * 17px)}
+.pr{position:relative;display:flex;justify-content:space-between;gap:8px;height:17px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums;padding:0 4px}
+.pr i{position:absolute;left:0;top:2px;bottom:2px;border-radius:3px;opacity:.16}
+.pr .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}.pr .v{white-space:nowrap;color:var(--dim);position:relative}
+.empty{color:var(--faint);font-size:11px;padding:4px}
+.connbox{margin-top:auto;padding-top:3px}
+.conn{display:grid;grid-template-columns:repeat(60,1fr);gap:1.5px}
+.conn b{height:9px;border-radius:1.5px;background:#2a2d35}.conn b.ok{background:var(--ok)}.conn b.bad{background:var(--crit)}
+@media(max-width:1100px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.paused-jobs{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 11px;color:var(--dim)}
+.paused-jobs h2{font-size:12px;margin:0 0 3px;font-weight:600}
+.paused-jobs ul{list-style:none;margin:0;padding:0;max-height:7rem;overflow:auto;scrollbar-width:thin}
+.paused-job{display:grid;grid-template-columns:minmax(6rem,2fr) minmax(4rem,1fr) minmax(3rem,1.4fr) 1.1rem minmax(2.5rem,auto);align-items:center;gap:8px;padding:2px 3px;font-size:12px;font-variant-numeric:tabular-nums}
+.paused-job .job-name,.paused-job .job-host{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paused-job .job-name,.paused-job .job-time{color:var(--txt)}
+.paused-job .job-time{text-align:right}
+.paused-job .bar i{background:var(--dim);opacity:.35}
+.paused-icon{display:grid;place-items:center;cursor:help}
+.paused-icon svg{width:15px;height:15px;transform:scale(1.05);fill:currentColor}
+@media(max-width:430px){.paused-job{grid-template-columns:minmax(4.7rem,2fr) minmax(3.5rem,1fr) minmax(2rem,1fr) 1rem auto;gap:5px}}
+.overflow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(180px,40%);align-items:center;gap:6px 14px;margin-top:3px;padding:10px 14px;border:1px dashed #2ec4b666;border-radius:10px;background:#14161b}
+.ov-icon{width:36px;height:36px;fill:var(--ecore);opacity:.75}
+.ov-head{display:flex;align-items:center;gap:10px;min-width:0}
+.ov-head h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-state{flex:none;font-size:11px;font-weight:600;padding:2px 11px;border-radius:20px;background:#2ec4b61f;color:var(--ecore)}
+.overflow[data-state=active] .ov-state{background:#2ec4b644;color:#8ff3e8}
+.overflow[data-state=paused] .ov-state{background:#ffd23f1f;color:var(--warn)}
+.overflow[hidden],.ov-bars[hidden]{display:none}
+.overflow[data-state=unconfigured]{grid-template-columns:auto minmax(0,1fr);border-color:#ffffff1f;background:none}
+.overflow[data-state=unconfigured] .ov-icon{fill:var(--dim);opacity:.35}
+.overflow[data-state=unconfigured] h2{color:var(--dim);font-weight:600}
+.overflow[data-state=unconfigured] .ov-state{background:#ffffff0d;color:var(--dim)}
+.ov-sub{display:flex;align-items:center;gap:8px;min-width:0;margin-top:2px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-note{overflow:hidden;text-overflow:ellipsis}
+.ov-jobs{display:flex;gap:4px;min-width:0;overflow:hidden}
+.ov-jobs span{flex:none;max-width:14rem;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;padding:1px 8px;border-radius:20px;background:#2ec4b61f;color:#8ff3e8}
+.ov-bars{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;height:20px}
+.ov-bars b{border-radius:2px;background:var(--ecore);opacity:.16;transition:opacity .6s}
+@media(max-width:600px){.overflow{grid-template-columns:auto minmax(0,1fr)}.ov-bars{grid-column:1/-1}.ov-sub{flex-wrap:wrap}}
+</style></head><body><header class="pagehead"><h1><strong>Heavy</strong> Machines</h1><span class="sub" id="summary"></span>
+<div class="seg" role="tablist"><button data-mode="min">Minimal</button><button data-mode="max">Detailed</button></div></header>
+<main id="main"><section class="paused-jobs" id="pausedJobs" aria-labelledby="pausedTitle" hidden>
+  <h2 id="pausedTitle">Paused jobs</h2><ul></ul>
+</section>
+<section class="overflow" id="overflow" aria-labelledby="overflowName" hidden>
+  <svg class="ov-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 19.5a4.5 4.5 0 0 1-.6-8.96 6.5 6.5 0 0 1 12.36-1.6A5.25 5.25 0 0 1 17.75 19.5z"/></svg>
+  <div><div class="ov-head"><h2 id="overflowName"></h2><span class="ov-state"></span></div>
+  <div class="ov-sub"><span class="ov-note"></span><span class="ov-jobs"></span></div></div>
+  <div class="ov-bars" role="img"></div>
+</section></main>
+<script>
+const GB=1073741824;
+function bytes(b){if(b>=GB)return (b/GB).toFixed(b>=10*GB?0:1)+" GB";if(b>=1048576)return Math.round(b/1048576)+" MB";return Math.round(b/1024)+" KB"}
+function rateTxt(b){const u=["B/s","KB/s","MB/s","GB/s"];let i=0;while(b>=1024&&i<3){b/=1024;i++}return [(b<10&&i?b.toFixed(1):Math.round(b)),u[i]]}
+const rate=b=>{const [v,u]=rateTxt(b);return v+"<small>"+u+"</small>"},rateS=b=>rateTxt(b).join(" ");
+function up(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+"d ":"")+h+"h "+m+"m"}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+function ctx(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return null;c.width=w*r;c.height=h*r;const x=c.getContext("2d");x.scale(r,r);return [x,w,h]}
+const N=120;
+function path(x,d,w,base,scale,dir){const st=w/(N-1);x.beginPath();x.moveTo(w-(d.length-1)*st,base);d.forEach((v,i)=>x.lineTo(w-(d.length-1-i)*st,base-dir*v*scale));x.lineTo(w,base);x.closePath()}
+function fillLine(x,d,w,base,scale,dir,c,h){if(!d.length)return;path(x,d,w,base,scale,dir);const g=x.createLinearGradient(0,base-dir*h,0,base);g.addColorStop(0,c+"cc");g.addColorStop(1,c+"33");x.fillStyle=g;x.fill();
+ const st=w/(N-1);x.beginPath();d.forEach((v,i)=>{const px=w-(d.length-1-i)*st,py=base-dir*v*scale;i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle=c;x.lineWidth=1.3;x.stroke()}
+function grid(x,w,h){x.strokeStyle="#22252c";x.lineWidth=1;for(let g=1;g<4;g++){x.beginPath();x.moveTo(0,Math.round(h*g/4)+.5);x.lineTo(w,Math.round(h*g/4)+.5);x.stroke()}}
+function drawLine(c,d,col){const k=ctx(c);if(!k)return;const [x,w,h]=k;grid(x,w,h);fillLine(x,d,w,h,(h-2)/100,1,col,h)}
+function drawStack(c,sys,usr){const k=ctx(c);if(!k)return;const [x,w,h]=k;grid(x,w,h);const s=(h-2)/100;
+ fillLine(x,usr.map((v,i)=>v+(sys[i]||0)),w,h,s,1,css("--usr"),h);fillLine(x,sys,w,h,s,1,css("--sys"),h)}
+function drawMirror(c,a,b){const k=ctx(c);if(!k)return 0;const [x,w,h]=k;const mid=Math.round(h/2)+.5;const m=Math.max(1024,...a,...b)*1.1;const s=(h/2-2)/m;
+ fillLine(x,a,w,mid,s,1,css("--up"),h/2);fillLine(x,b,w,mid,s,-1,css("--dn"),h/2);x.strokeStyle="#3a3f4a";x.lineWidth=1;x.beginPath();x.moveTo(0,mid);x.lineTo(w,mid);x.stroke();return m}
+function drawGauge(c,level,pct){const k=ctx(c);if(!k)return;const [x,w,h]=k;const cx=w/2,cy=h-4,r=Math.min(w/2,h)-6;const cols=[css("--ok"),css("--warn"),css("--crit")];
+ x.lineWidth=7;for(let i=0;i<3;i++){x.beginPath();x.arc(cx,cy,r,Math.PI+i*Math.PI/3+.04,Math.PI+(i+1)*Math.PI/3-.04);x.strokeStyle=cols[i]+(i==({1:0,2:1,4:2}[level]??0)?"":"44");x.stroke()}
+ const seg={1:0,2:1,4:2}[level]??0,f=(seg+Math.min(.98,Math.max(.02,pct/100)))/3,a=Math.PI+f*Math.PI;
+ x.strokeStyle="#e9ebef";x.lineWidth=2;x.lineCap="round";x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*(r-9),cy+Math.sin(a)*(r-9));x.stroke();x.fillStyle="#e9ebef";x.beginPath();x.arc(cx,cy,3,0,7);x.fill()}
+const open=new Set();
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k;open.has(k)?open.delete(k):open.add(k);render(last)});
+const procBox=(k,title)=>`<div class="procs"><div class="ph"><span>${title}</span><button data-k="${k}"></button></div><div class="plist" data-p="${k}"></div></div>`;
+function fillProcs(el,k,rows,fmt,val,col){const box=el.querySelector(`[data-p="${k}"]`),btn=el.querySelector(`button[data-k="${k}"]`),isOpen=open.has(k);
+ box.classList.toggle("open",isOpen);btn.textContent=isOpen?"Show 5 ▴":"Show "+Math.max(rows.length,5)+" ▾";btn.style.visibility=rows.length>5?"visible":"hidden";
+ const st=box.scrollTop,mx=Math.max(1e-9,...rows.map(val));
+ box.innerHTML=rows.length?rows.map(r=>`<div class="pr" title="${r[0]?"pid "+r[0]:esc(r[1])}"><i style="width:${100*val(r)/mx}%;background:${col}"></i><span class="n">${esc(r[1])}</span><span class="v">${fmt(r)}</span></div>`).join(""):`<div class="empty">nothing notable</div>`;box.scrollTop=st}
+function rowHTML(id){return `<section id="r-${id}"><div class="rowhead"><span class="dot"></span><h2><span class="home-star" role="img" aria-label="Runs the agents" title="Runs the agents" hidden>★ </span><a class="host-name" target="_top"></a></h2><span class="sub"></span></div>
+<div class="row">
+ <div class="card"><div class="core"><div class="top"><span class="label">CPU</span><span class="meta cpuT"></span></div>
+  <div class="hl"><div><div class="big cpu">–</div></div>
+   <div class="kv"><span><i class="sw" style="background:var(--sys)"></i>System</span><span class="sys"></span><span><i class="sw" style="background:var(--usr)"></i>User</span><span class="usr"></span><span>Idle</span><span class="idle"></span></div></div>
+  <div class="cores"></div>
+  <div class="grow"><canvas class="cC"></canvas></div></div>
+  <div class="more"><div class="legend coreLeg"></div>${procBox(id+"-cpu","Top CPU")}</div></div>
+ <div class="card"><div class="core"><div class="top"><span class="label">Memory</span><span class="pill pres"></span></div>
+  <div class="hl"><div><div class="big ram">–</div><div class="meta ramM"></div></div><canvas class="gauge"></canvas></div>
+  <div class="bar memBar"></div><div class="legend memLeg"></div>
+  <div class="grow"><canvas class="cR"></canvas></div></div>
+  <div class="more">${procBox(id+"-mem","Top memory")}</div></div>
+ <div class="card"><div class="core"><div class="top"><span class="label">SSD</span></div>
+  <div class="meta ssd-space">Capacity unavailable</div><div class="bar ssd-usage" aria-hidden="true" hidden><i></i></div>
+  <div class="two"><div><div class="k meta"><span class="sw" style="background:var(--up)"></span>Read ↑</div><div class="big rd">–</div></div><div><div class="k meta"><span class="sw" style="background:var(--dn)"></span>Write ↓</div><div class="big wr">–</div></div></div>
+  <div class="mirror grow"><canvas class="cD"></canvas><span class="tag pk dPk"></span></div></div>
+  <div class="more">${procBox(id+"-disk","Top disk I/O")}</div></div>
+ <div class="card network"><div class="core"><div class="top"><span class="label">Network</span><span class="meta links"></span></div>
+  <div class="two"><div><div class="k meta"><span class="sw" style="background:var(--up)"></span>Download ↑</div><div class="big rx">–</div></div><div><div class="k meta"><span class="sw" style="background:var(--dn)"></span>Upload ↓</div><div class="big tx">–</div></div></div>
+  <div class="mirror grow"><canvas class="cN"></canvas><span class="tag pk nPk"></span></div>
+  <div class="connbox"><div class="ph"><span>Internet connectivity</span><span class="connS" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div><div class="conn"></div></div></div></div>
+</div>
+<details class="capabilities-unavailable" hidden><summary></summary><div></div></details>
+</section>`}
+const MEMC={App:"#4f9dff",Wired:"#ff9f40",Kernel:"#ff9f40",Compressed:"#ffd23f",Cache:"#2ec4b6",Free:"#3a3f4a"};
+const PRES={1:"Normal",2:"Warning",4:"Critical"};
+function showStorage(label, bar, sample){
+ const used=sample?.ssd_used,total=sample?.ssd_total;
+ const valid=Number.isFinite(used)&&Number.isFinite(total)&&total>0&&used>=0&&used<=total;
+ bar.hidden=!valid;
+ if(!valid){label.textContent="Capacity unavailable";return}
+ const pct=100*used/total,capacity=total>=950e9?Number((total/1e12).toFixed(1))+" TB":Math.round(total/1e9)+" GB";
+ label.textContent=Math.round(used/1e9)+" GB used · "+Math.round((total-used)/1e9)+" GB free of "+capacity;
+ const fill=bar.firstElementChild;
+ fill.style.width=pct+"%";
+ fill.style.background=pct>90?"var(--crit)":pct>80?"var(--warn)":"var(--ssd)";
+}
+function render(H){const main=document.getElementById("main");let next=main.firstElementChild;
+ for(const hst of H){let el=document.getElementById("r-"+hst.id);if(!el){main.insertAdjacentHTML("beforeend",rowHTML(hst.id));el=document.getElementById("r-"+hst.id)}
+  if(el!==next)main.insertBefore(el,next);next=el.nextElementSibling;
+  const q=c=>el.querySelector("."+c),n=hst.now,h=hst.hist,link=q("host-name");
+  link.textContent=hst.name;q("home-star").hidden=!hst.agent_home;
+  if(hst.factory_host)link.href="/#machines:host="+encodeURIComponent(hst.factory_host);
+  else link.removeAttribute("href");
+  el.classList.toggle("off-row",!hst.online);el.querySelector(".dot").classList.toggle("off",!hst.online);
+  const unavailable=hst.cif?.unavailable||[],details=q("capabilities-unavailable");
+  details.hidden=!unavailable.length;
+  details.firstElementChild.textContent="Capabilities not on this host ("+unavailable.length+")";
+  details.lastElementChild.textContent=unavailable.join(", ");
+  showStorage(q("ssd-space"), q("ssd-usage"), n);
+  if(!n||!n.host){el.querySelector(".sub").textContent="waiting for first report…";continue}
+  el.querySelector(".sub").textContent=(hst.online?"":"offline · ")+n.host+" · "+(n.os||"")+" · up "+up(n.uptime)+" · "+(n.model||"")+" · load "+n.load.map(v=>v.toFixed(2)).join(" ");
+  // CPU
+  const cpu=Number.isFinite(n.cpu)?n.cpu:null;
+  q("cpu").innerHTML=cpu==null?"—":Math.round(cpu)+"<small>%</small>";q("cpuT").textContent=[n.temp!=null?Math.round(n.temp)+"°C":"",n.core_note||""].filter(Boolean).join(" · ");
+  q("sys").textContent=(n.sys??0).toFixed(1)+"%";q("usr").textContent=(n.usr??0).toFixed(1)+"%";q("idle").textContent=cpu==null?"—":(100-cpu).toFixed(1)+"%";
+  const ct=n.core_types||"",cs=q("cores");if(cs.children.length!==n.cores.length){cs.style.gridTemplateColumns="repeat("+n.cores.length+",1fr)";
+   cs.innerHTML=n.cores.map((_,i)=>`<b style="background:${ct[i]==="E"?"var(--ecore)":"var(--pcore)"}"></b>`).join("")}
+  n.cores.forEach((v,i)=>cs.children[i].style.height=Math.max(3,v)+"%");
+  const avg=t=>{const v=n.cores.filter((_,i)=>ct[i]===t);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+  const eA=avg("E"),pA=avg("P");q("coreLeg").innerHTML=(eA!=null?`<span><i class="sw" style="background:var(--ecore)"></i>Efficiency <b>${eA}%</b></span>`:"")+
+   (pA!=null?`<span><i class="sw" style="background:var(--pcore)"></i>Performance <b>${pA}%</b></span>`:"");
+  drawStack(q("cC"),h.sys||[],h.usr||[]);
+  const T=n.top||{};fillProcs(el,hst.id+"-cpu",T.cpu||[],r=>r[2].toFixed(1)+"%",r=>r[2],css("--usr"));
+  // Memory
+  const rp=100*n.ram_used/n.ram_total;q("ram").innerHTML=(n.ram_used/GB).toFixed(1)+"<small>/ "+Math.round(n.ram_total/GB)+" GB</small>";
+  q("ramM").textContent=Math.round(rp)+"% used · "+bytes(Math.max(0,n.ram_total-n.ram_used))+" free · swap "+bytes(n.swap_used||0)+(n.swap_total?"/"+bytes(n.swap_total):"");
+  const pl=n.pressure||1,pe=q("pres");pe.className="pill pres p"+pl;pe.textContent="Pressure: "+(PRES[pl]||pl)+(n.pressure_note?" · "+n.pressure_note:"");
+  drawGauge(q("gauge"),pl,rp);
+  const parts=n.mem_parts||[["Used",n.ram_used],["Free",n.ram_total-n.ram_used]],mb=q("memBar");
+  if(mb.children.length!==parts.length)mb.innerHTML=parts.map(p=>`<i style="background:${MEMC[p[0]]||"#b678ff"}"></i>`).join("");
+  parts.forEach((p,i)=>mb.children[i].style.width=(100*p[1]/n.ram_total)+"%");
+  q("memLeg").innerHTML=parts.filter(p=>p[0]!=="Free").map(p=>`<span><i class="sw" style="background:${MEMC[p[0]]||"#b678ff"}"></i>${p[0]} <b>${bytes(p[1])}</b></span>`).join("");
+  drawLine(q("cR"),h.ram,css("--ram"));
+  fillProcs(el,hst.id+"-mem",T.mem||[],r=>bytes(r[2]),r=>r[2],css("--ram"));
+  // SSD
+  q("rd").innerHTML=rate(n.rd);q("wr").innerHTML=rate(n.wr);q("dPk").textContent="peak "+rateS(drawMirror(q("cD"),h.rd,h.wr)/1.1);
+  el.querySelector(`[data-k="${hst.id}-disk"]`).previousElementSibling.textContent=n.disk_scope==="user"?"Top disk I/O · your processes":n.disk_scope==="cgroup"?"Top disk I/O · by service":"Top disk I/O";
+  fillProcs(el,hst.id+"-disk",T.disk||[],r=>"R "+rateS(r[2])+" · W "+rateS(r[3]),r=>r[2]+r[3],css("--ssd"));
+  // Network
+  q("rx").innerHTML=rate(n.rx);q("tx").innerHTML=rate(n.tx);q("nPk").textContent="peak "+rateS(drawMirror(q("cN"),h.rx,h.tx)/1.1);
+  q("links").textContent=(n.links||[]).join(" · ");
+  const C=(n.conn||[]).slice(-60),cg=q("conn");if(cg.children.length!==60)cg.innerHTML="<b></b>".repeat(60);
+  for(let i=0;i<60;i++){const c=C[i-(60-C.length)],b=cg.children[i];b.className=c?(c[1]?"ok":"bad"):"";b.title=c?new Date(c[0]*1000).toLocaleTimeString()+(c[1]?" · "+c[2]+" ms":" · no connection"):""}
+  const lastC=C[C.length-1];
+  q("connS").innerHTML=lastC?(lastC[1]?`<span style="color:var(--ok)">● Online</span> · ${lastC[2]} ms`:`<span style="color:var(--crit)">● Offline</span>`):"checking…";
+  q("conn").title="TCP check to 1.1.1.1 every 5 s";
+ }}
+function elapsed(s){
+  if(s<60)return s+"s";
+  if(s<3600)return Math.floor(s/60)+"m";
+  return up(s);
+}
+let pauseSignature;
+function renderPauses(jobs){
+  const signature=JSON.stringify(jobs);
+  if(signature===pauseSignature)return;
+  pauseSignature=signature;
+  const section=document.getElementById("pausedJobs"),list=section.querySelector("ul"),scroll=list.scrollTop;
+  const focused=document.activeElement?.dataset.pausedJob;
+  section.hidden=!jobs.length;
+  const longest=Math.max(1,...jobs.map(j=>j.ran_s));
+  list.innerHTML=jobs.map(j=>`<li class="paused-job">
+    <span class="job-name" title="${esc(j.label)}">${esc(j.label)}</span>
+    <span class="job-host">${esc(j.host||"—")}</span>
+    <span class="bar" aria-hidden="true"><i style="width:${Math.max(1,100*j.ran_s/longest)}%"></i></span>
+    <span class="paused-icon" data-paused-job="${esc(j.id)}" tabindex="0" role="img" title="paused (owner hotfix window)" aria-label="paused (owner hotfix window)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM15 4h4v16h-4z"/></svg>
+    </span><span class="job-time">${elapsed(j.ran_s)}</span>
+  </li>`).join("");
+  if(focused)[...list.querySelectorAll(".paused-icon")].find(el=>el.dataset.pausedJob===focused)?.focus({preventScroll:true});
+  list.scrollTop=scroll;
+}
+let overflowSignature;
+function renderOverflow(o){
+  const signature=JSON.stringify(o||null);
+  if(signature===overflowSignature)return;
+  overflowSignature=signature;
+  const box=document.getElementById("overflow");
+  box.hidden=!o;
+  if(!o)return;
+  box.dataset.state=o.state;
+  box.querySelector("h2").textContent=o.name;
+  const unset=o.state==="unconfigured";
+  box.querySelector(".ov-state").textContent=unset?"not set up":o.state;
+  const running=o.jobs+" running";
+  box.querySelector(".ov-note").textContent=unset?"optional · connect an outside runner to spill over when local boxes are full"
+    :o.state==="paused"?["closed",o.why,o.jobs?running:""].filter(Boolean).join(" · ")
+    :o.jobs?running+" · overflow active":"optional · 0 jobs · starts only when every local box is full";
+  box.querySelector(".ov-jobs").innerHTML=(o.labels||[]).map(l=>`<span title="${esc(l)}">${esc(l)}</span>`).join("");
+  const bars=box.querySelector(".ov-bars"),slots=o.slots||[],top=Math.max(1,...slots);
+  bars.hidden=!slots.length;
+  if(bars.children.length!==slots.length){bars.innerHTML="<b></b>".repeat(slots.length);bars.style.gridTemplateColumns="repeat("+slots.length+",1fr)"}
+  slots.forEach((v,i)=>{const b=bars.children[i];b.style.opacity=(.16+.84*v/top).toFixed(2);b.title=v+" running"});
+  bars.setAttribute("aria-label","Most "+o.name+" jobs per "+Math.round(o.slot_s/60)+" minutes, last "+elapsed(o.slot_s*slots.length)+": "+slots.join(", "));
+}
+const pageTitle=document.title;
+let last=[];
+async function tick(){
+  try{
+    const r=await fetch("/api",{cache:"no-store"}),api=await r.json();
+    last=api.hosts;render(last);
+    renderPauses(api.paused_jobs||[]);
+    renderOverflow(api.overflow);
+    const on=last.filter(h=>h.online).length;
+    document.title=pageTitle+" · "+on+"/"+last.length+" online";
+    document.getElementById("summary").textContent=on+" of "+last.length+" online"+
+      (Array.isArray(api.paused_jobs)?" · "+api.paused_jobs.length+" paused":"");
+  }catch(e){document.title=pageTitle+" · dashboard offline"}
+}
+function setMode(m){localStorage.setItem("dashMode",m);document.body.classList.toggle("min",m==="min");
+ document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));requestAnimationFrame(()=>render(last))}
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));setMode(localStorage.getItem("dashMode")==="max"?"max":"min");
+tick();setInterval(tick,1000);addEventListener("resize",()=>render(last));
+</script></body></html>

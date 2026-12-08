@@ -1,0 +1,13 @@
+# Site config: copy the templates and keep your own values out of Git.
+config/site.json
+config/routing.json
+deploy-hosts.json
+ciq/deploy.conf
+__pycache__/
+*.pyc
+.env
+*.key
+*.pem
+*.token
+config/names.json
+ciq/testdata/site.json

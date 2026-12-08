@@ -1,0 +1,10 @@
+[Unit]
+Description=Write the CI history records once a day
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

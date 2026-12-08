@@ -1,0 +1,15 @@
+[Unit]
+Description=Write the redacted CI history records to the private history repository
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=GIT_TERMINAL_PROMPT=0
+# HOME (the gh login and the Git credentials) is the site setting paths.gate_home: history_sync.py sets it.
+# The work checkout has its own lock. The source stores are read-only.
+ExecStart=/usr/bin/python3 -B %h/.local/share/compute-router-repo/current/pipeline/history_sync.py run
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=20min
+UMask=0077

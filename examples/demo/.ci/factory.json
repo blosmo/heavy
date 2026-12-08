@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "project": "demo",
+  "type": "batch",
+  "owner": {
+    "name": "Demo"
+  },
+  "repo": {
+    "branch": "main",
+    "intake": "pull-request",
+    "merge": "merge-commit"
+  },
+  "gate": {
+    "budgetSeconds": 10,
+    "checks": [
+      {
+        "id": "smoke",
+        "run": [
+          "sh",
+          "check.sh",
+          "gate"
+        ],
+        "when": "always",
+        "seconds": 1
+      }
+    ]
+  },
+  "batch": {
+    "suites": [
+      {
+        "id": "suite",
+        "run": [
+          "sh",
+          "check.sh",
+          "batch"
+        ],
+        
+        "timeoutSeconds": 60
+      }
+    ]
+  },
+  "flakes": {
+    "quarantineFile": ".ci/quarantine.json"
+  },
+  "release": {
+    "driver": "none"
+  }
+}

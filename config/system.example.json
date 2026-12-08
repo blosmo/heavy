@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "primary": {"host": "linux1", "ssh": "linux1.example.invalid", "hostnames": ["linux1"]},
+  "agent_work": {
+    "ci_lanes": ["gate", "batch", "release", "hotfix", "revert"],
+    "remote_for": ["os", "host", "capability", "copy"]
+  },
+  "hosts": {
+    "mini1": {"ssh": "mini1.example.invalid", "os": "darwin", "cores": 10, "mem_gb": 16, "disk_floor_gb": 30,
+              "offers": ["browser"], "base_dir": "/Users/ci/compute-router.noindex", "tailscale_ip": "192.0.2.11"},
+    "mini2": {"ssh": "mini2.example.invalid", "os": "darwin", "cores": 10, "mem_gb": 16, "disk_floor_gb": 30,
+              "offers": ["browser", "docker"], "base_dir": "/Users/ci/compute-router.noindex", "tailscale_ip": "192.0.2.12"},
+    "mini3": {"ssh": "mini3.example.invalid", "os": "darwin", "cores": 10, "mem_gb": 16, "disk_floor_gb": 30,
+              "offers": ["browser"], "base_dir": "/Users/ci/compute-router.noindex", "tailscale_ip": "192.0.2.14"},
+    "linux1": {"ssh": "linux1.example.invalid", "os": "linux", "cores": 16, "mem_gb": 32, "disk_floor_gb": 20,
+               "offers": ["browser", "docker"], "base_dir": "/home/ci/cr-host", "tailscale_ip": "192.0.2.13"}
+  },
+  "plugs": {},
+  "control_plane": {"cpu_weight": 100, "io_weight": 100, "memory_low": "0"},
+  "sync": {"seed_marker_unsigned": "refuse"},
+  "alerts": {"topic": "ci-alerts"},
+  "pushers": ["example"],
+  "projects": {
+    "app": {"repo": "example/app", "repo_id": 1, "branch": "main",
+            "handback": {"target": "app-maintainers", "adapter": "webhook", "url": "https://hooks.example.invalid/app",
+                         "timeout_s": 60}}
+  },
+  "kit_seals": {"seals": {}, "readerCode": {}}
+}
